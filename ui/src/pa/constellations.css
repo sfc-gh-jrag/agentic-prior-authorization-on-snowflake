@@ -1,0 +1,64 @@
+/* Constellation variants: a night sky in both themes (it is the point of the look); text stays high-contrast. */
+@keyframes cz-ping{0%{r:6;opacity:.9}100%{r:34;opacity:0}}
+@keyframes cz-dash{to{stroke-dashoffset:-40}}
+@keyframes cz-twinkle{50%{opacity:.4}}
+@keyframes cz-orbit{50%{opacity:.25}}
+@keyframes cz-pan{to{background-position:220px 140px}}
+
+.cz{position:relative;border-radius:22px;overflow:hidden;isolation:isolate;color:#e6ebff;border:1px solid #1e2350;
+  background:radial-gradient(110% 130% at 20% 0,#1c2257 0,#0b0e28 45%,#04050d 100%)}
+.cz svg{position:relative;display:block;width:100%;height:auto}
+.cz-stars{position:absolute;inset:0;z-index:-1;opacity:.9;animation:cz-twinkle 6s ease-in-out infinite,cz-pan 120s linear infinite;
+  background-image:radial-gradient(1px 1px at 20px 30px,#fff,transparent),radial-gradient(1px 1px at 90px 120px,#cbd5ff,transparent),
+  radial-gradient(1.4px 1.4px at 160px 60px,#fff,transparent),radial-gradient(1px 1px at 200px 150px,#fff,transparent),
+  radial-gradient(1px 1px at 60px 180px,#a5b4fc,transparent);background-size:220px 200px}
+.cz-far{opacity:.35;background-size:120px 110px;animation-duration:9s,200s}
+
+.cz-star{cursor:pointer;color:#818cf8}
+.cz-star .cz-halo{opacity:.45;transition:opacity .5s}
+.cz-star .cz-core{transition:r .4s}
+.cz-star .cz-dot{fill:#fff}
+.cz-star.vis .cz-halo{opacity:.28}
+.cz-star.act .cz-halo{opacity:.85}
+.cz-star.path .cz-core{opacity:0}
+.cz-star.path .cz-dot{fill:none;stroke:#8b93c9;stroke-width:1.4;stroke-dasharray:2 2;r:5}
+.cz-star.path .cz-l,.cz-star.path .cz-s{opacity:.45}
+.cz-ping{fill:none;stroke:#fff;stroke-width:1.5;animation:cz-ping 1.8s ease-out infinite}
+.cz-star.gold .cz-ping{stroke:#fbbf24}
+.cz-l{fill:#eef2ff;font:700 13px/1 inherit;letter-spacing:-.01em;paint-order:stroke;stroke:#05061280;stroke-width:4px}
+.cz-star:not(.big) .cz-l{font-size:11px}
+.cz-s{fill:#a5b0e0;font:500 11px/1 inherit;paint-order:stroke;stroke:#05061280;stroke-width:4px}
+.cz-star:hover .cz-halo{opacity:.9}
+
+.cz-trail .cz-t{fill:none;stroke-width:2.4;stroke-linecap:round}
+.cz-trail .cz-t-glow{fill:none;stroke-width:9;opacity:.18;stroke-linecap:round}
+.cz-trail.act .cz-t{stroke-dasharray:10 8;animation:cz-dash 1s linear infinite}
+.cz-trail.path .cz-t{stroke:#6b73a8;stroke-width:1.4;stroke-dasharray:2 6;opacity:.7}
+
+.cz-mote{fill:#c7d2fe;animation:cz-orbit 2.4s ease-in-out infinite}
+.cz-key text{fill:#a5b0e0;font:600 11px/1 inherit}
+.cz-key .k-gold{fill:#fbbf24}.cz-key .k-ai{fill:#c7d2fe}
+.cz-nebula{opacity:.10}
+.cz-lane{font:800 11px/1 inherit;letter-spacing:.06em;opacity:.85}
+
+/* Flight log */
+.cz-flight{padding:22px 26px}
+.cz-flight ol{list-style:none;margin:0;padding:0;position:relative}
+.cz-flight ol::before{content:"";position:absolute;left:11px;top:10px;bottom:10px;width:2px;background:linear-gradient(#38bdf8,#a78bfa,#f472b6);opacity:.55}
+.fl{position:relative;display:grid;grid-template-columns:24px 1fr;gap:16px;padding:10px 0}
+.fl-star{width:24px;height:24px;border-radius:50%;border:0;cursor:pointer;margin-top:2px;
+  background:radial-gradient(circle,#fff 0 22%,var(--c) 40%,transparent 72%);box-shadow:0 0 18px 2px color-mix(in srgb,var(--c) 60%,transparent)}
+.fl.act .fl-star{box-shadow:0 0 0 6px color-mix(in srgb,var(--c) 25%,transparent),0 0 30px 6px var(--c)}
+.fl.path .fl-star{background:transparent;box-shadow:none;border:1.5px dashed #6b73a8}
+.fl.path .fl-body{opacity:.45}
+.fl-h{display:flex;align-items:baseline;gap:10px}
+.fl-h b{font-size:15px}
+.fl-now{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:2px 7px;border-radius:99px;background:var(--c);color:#050612}
+.fl-t{margin-left:auto;font:12px/1 ui-monospace,monospace;color:#a5b0e0}
+.fl-s{font-size:12.5px;color:#a5b0e0;margin-top:3px}
+.fl-ev{display:flex;flex-direction:column;gap:3px;margin-top:8px}
+.fl-ev button{all:unset;cursor:pointer;font-size:12px;color:#cbd5ff;padding:4px 10px;border-radius:8px;background:rgba(255,255,255,.04);border-left:2px solid #6b73a8}
+.fl-ev button.h{border-left-color:#fbbf24;color:#fde68a}
+.fl-ev button:hover{background:rgba(255,255,255,.09)}
+
+@media (prefers-reduced-motion:reduce){.cz-stars,.cz-ping,.cz-trail .cz-t,.cz-mote{animation:none!important}}

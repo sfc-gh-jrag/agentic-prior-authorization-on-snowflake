@@ -1,0 +1,14 @@
+pa.conf
+.state/
+.venv/
+build/
+node_modules/
+ui/dist/
+__pycache__/
+*.pyc
+.DS_Store
+.pytest_cache/
+provider/docs/out/
+provider/docs/docs_manifest.csv
+services/pa-hub-api/static
+services/pa-hub-api/schema.sql

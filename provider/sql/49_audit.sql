@@ -1,0 +1,32 @@
+-- Audit ledger: append-only, hash-chained record of every case event (db.emit writes it, audit.verify checks it).
+-- The app role can INSERT and SELECT only (no UPDATE/DELETE/TRUNCATE), and RESET_DEMO never touches this schema,
+-- so the trail outlives demo resets. RECORD is the exact canonical JSON that was hashed; EVENT_HASH =
+-- SHA-256(RECORD) and RECORD.prev_hash = the case's previous EVENT_HASH (genesis = 64 zeros).
+-- PAYLOAD_JSON is the exact payload text that PAYLOAD_HASH covers (PHI-bearing): readable by PA_TECH_VIEWER and the app only.
+USE ROLE <% PA_ADMIN_ROLE %>;
+USE WAREHOUSE <% PA_WH %>;
+CREATE SCHEMA IF NOT EXISTS <% PA_DB %>.AUDIT COMMENT = 'Append-only audit trail of PA case events';
+USE SCHEMA <% PA_DB %>.AUDIT;
+
+CREATE TABLE IF NOT EXISTS EVENT_LEDGER (
+  CASE_ID STRING NOT NULL, SEQ NUMBER NOT NULL, TS TIMESTAMP_TZ NOT NULL,
+  EVENT_HASH STRING NOT NULL, PREV_HASH STRING NOT NULL, RECORD STRING NOT NULL,
+  PAYLOAD_HASH STRING, PAYLOAD_JSON STRING,
+  WRITTEN_AT TIMESTAMP_TZ DEFAULT CURRENT_TIMESTAMP()
+) COMMENT = 'Append-only. EVENT_HASH = SHA-256(RECORD); RECORD.prev_hash chains events per case.';
+
+GRANT USAGE ON SCHEMA <% PA_DB %>.AUDIT TO ROLE <% PA_APP_ROLE %>;
+GRANT INSERT, SELECT ON TABLE EVENT_LEDGER TO ROLE <% PA_APP_ROLE %>;
+GRANT USAGE ON SCHEMA <% PA_DB %>.AUDIT TO ROLE PA_TECH_VIEWER;
+GRANT SELECT ON TABLE EVENT_LEDGER TO ROLE PA_TECH_VIEWER;
+
+-- Chain check in SQL (independent of the app): rows whose hash or link does not hold.
+CREATE OR REPLACE SECURE VIEW V_LEDGER_BREAKS AS
+SELECT CASE_ID, SEQ, TS,
+       SHA2(RECORD, 256) <> EVENT_HASH                                            AS HASH_MISMATCH,
+       PARSE_JSON(RECORD):prev_hash::STRING <> PREV_HASH                           AS RECORD_LINK_MISMATCH,
+       PREV_HASH <> COALESCE(LAG(EVENT_HASH) OVER (PARTITION BY CASE_ID ORDER BY SEQ), REPEAT('0', 64)) AS CHAIN_BREAK
+FROM EVENT_LEDGER
+QUALIFY HASH_MISMATCH OR RECORD_LINK_MISMATCH OR CHAIN_BREAK;
+GRANT SELECT ON VIEW V_LEDGER_BREAKS TO ROLE <% PA_APP_ROLE %>;
+GRANT SELECT ON VIEW V_LEDGER_BREAKS TO ROLE PA_TECH_VIEWER;

@@ -1,0 +1,11 @@
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+httpx==0.28.1
+psycopg[binary]==3.2.3
+snowflake-connector-python==4.8.1
+PyJWT==2.15.1
+cryptography==50.0.2
+langgraph==1.2.24
+langgraph-checkpoint-postgres==3.2.1
+snowflake-cortex-agent-sdk==1.0.0
+psycopg-pool==3.3.3

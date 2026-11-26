@@ -1,0 +1,11 @@
+{
+  "name": "Agentic Prior Authorization on Snowflake",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  "postCreateCommand": "pip install -q snowflake-cli && python3 -m venv .venv && .venv/bin/pip install -q -r lib/requirements.txt",
+  "postAttachCommand": "echo 'Next: snow connection add  (once per account), then ./install.sh'",
+  "hostRequirements": {"cpus": 4, "memory": "8gb"},
+  "customizations": {"vscode": {"extensions": ["ms-python.python"]}}
+}

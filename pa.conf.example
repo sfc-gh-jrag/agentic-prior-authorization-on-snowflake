@@ -1,0 +1,27 @@
+# Agentic Prior Authorization on Snowflake: installer settings.
+# ./install.sh writes this file for you on first run; edit it to change anything below, then re-run.
+
+# two   = provider and payer in separate accounts, linked by a direct secure share (same org and region)
+# single = both sides in one account (quickest; the provider reads the payer views by grant)
+MODE=two
+
+# Snowflake CLI connection names (snow connection list). The user must be able to use ACCOUNTADMIN.
+PROVIDER_CONNECTION=
+PAYER_CONNECTION=
+
+# Sizing (smallest that runs the demo comfortably)
+POOL_FAMILY=CPU_X64_S          # SPCS compute pool per side
+PG_FAMILY=STANDARD_M           # Snowflake Postgres per side (on Azure use BURST_S or STANDARD_L)
+PG_STORAGE_GB=10
+
+# Models
+LLM_MODEL=claude-sonnet-5      # Cortex Agents + UM reviewers; the triage gate uses snowflake-decision via AI Gateway
+
+# Demo behaviour
+DEMO_PERSONA=1                 # 1 = a demo persona acts on human review tasks so cases finish on their own
+LOAD_CORPUS=1                  # 1 = load the 1,000-case simulation corpus (dashboards); 0 = skip (faster install)
+
+# Container images
+IMAGE_SOURCE=prebuilt          # prebuilt = copy released images from IMAGE_REGISTRY; local = docker build from this repo
+IMAGE_REGISTRY=ghcr.io/sfc-gh-jrag/agentic-prior-authorization-on-snowflake
+IMAGE_VERSION=v1.0.0

@@ -1,0 +1,17 @@
+/* Payer UM hub additions on top of pa/pa.css (same tokens; light default). */
+.app2 .t-bad { color: var(--bad); }
+.app2 .ev-t { width: 100%; border-collapse: collapse; font-size: 13px; }
+.app2 .ev-t td { padding: 6px 6px; border-bottom: 1px dashed var(--line); vertical-align: top; }
+.app2 .ev-t tr { cursor: pointer; }
+.app2 .ev-t tr.on td { background: var(--acc-soft); }
+.app2 .cite { cursor: pointer; }
+.app2 .nform, .app2 .dform { display: grid; gap: 8px; }
+.app2 .nform textarea, .app2 .dform textarea, .app2 .dform select, .app2 .dform input,
+.app2 .chat + .row input { width: 100%; box-sizing: border-box; font: inherit; padding: 6px 8px; border: 1px solid var(--line2);
+  border-radius: 8px; background: var(--card); color: inherit; }
+.app2 .dform label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; }
+.app2 .dform .row label { flex: 1; }
+.app2 .dform .row label.xs { display: flex; flex: none; font-weight: 500; }
+.app2 .f1 { flex: 1; }
+.app2 .err { color: var(--bad); }
+.app2.payer .chat { max-height: 520px; overflow: auto; }
