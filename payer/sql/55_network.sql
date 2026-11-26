@@ -13,5 +13,5 @@ USE ROLE <% PA_ADMIN_ROLE %>;
 USE SCHEMA <% PA_DB %>.APP;
 CREATE IMAGE REPOSITORY IF NOT EXISTS IMAGES;
 -- Replaced with the real PAT by the link step; the service needs the secret to exist at create time.
-CREATE SECRET IF NOT EXISTS PROVIDER_PAT TYPE = GENERIC_STRING SECRET_STRING = 'pending-link'
-  COMMENT = 'PAT for provider user PA_PAYER_CALLER (written by install.sh link)';
+CREATE SECRET IF NOT EXISTS PROVIDER_KEY TYPE = GENERIC_STRING SECRET_STRING = 'pending-link'
+  COMMENT = 'RSA key for provider user PA_PAYER_CALLER (written by install.sh link)';

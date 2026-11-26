@@ -16,7 +16,7 @@ The installer runs twelve steps. Each one is idempotent and recorded in `.state/
 | 7 | `images` | Copies the released images into each account. With `IMAGE_SOURCE=local`, or if the release images aren't available, it builds them from this repo instead. | images |
 | 8 | `services` | Creates the two SPCS services and their `PA_API` service functions, then waits until both are READY. | `PAS_GATEWAY`, `PA_HUB_API` |
 | 9 | `endpoints` | Waits for both public URLs and adds each one to the other side's egress rule. | none |
-| 10 | `link` | **Provider -> payer:** a key pair on payer service user `PA_PROVIDER_CALLER`. **Payer -> provider:** a PAT for provider service user `PA_PAYER_CALLER`. Both users are limited to SPCS egress IPs and one service role each. Then the payer VBC views are mounted on the provider: by share with two accounts, by grant with one. | caller users, `PA_VBC` |
+| 10 | `link` | **Provider -> payer:** a key pair on payer service user `PA_PROVIDER_CALLER`. **Payer -> provider:** a key pair on provider service user `PA_PAYER_CALLER`. Both users are limited to SPCS egress IPs and one service role each. Then the payer VBC views are mounted on the provider: by share with two accounts, by grant with one. | caller users, `PA_VBC` |
 | 11 | `restart` | Restarts both services with the final URLs and secrets. | none |
 | 12 | `smoke` | Resets, runs the 7-case burst, and checks every case's provider and payer path. | none |
 

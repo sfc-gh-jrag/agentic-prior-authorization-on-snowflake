@@ -61,7 +61,7 @@ Run `./install.sh doctor` to check all of this, with a fix line for anything tha
 | `./install.sh demo` | Reset, run the 7-case burst, and check that every case took its expected path |
 | `./install.sh reset` | Clear all cases on both sides |
 | `./install.sh pause` / `resume` | Suspend everything between demos so you pay for storage only, then bring it back |
-| `./install.sh link` | Rotate the cross-side credentials (the PAT lasts 365 days) |
+| `./install.sh link` | Rotate the cross-side key pairs and restart both services |
 | `./install.sh uninstall` | Drop everything the installer created and nothing else. Asks you to confirm |
 | `./install.sh --dry-run` | Render all SQL into `build/` and list the objects it would create, without running anything |
 

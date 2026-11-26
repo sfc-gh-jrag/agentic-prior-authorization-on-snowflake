@@ -39,11 +39,13 @@ spec:
       LLM_MODEL: <% LLM_MODEL %>
       PG_HOST: <% PG_HOST %>
       PROVIDER_NOTIFY_URL: "<% PROVIDER_NOTIFY_URL %>"
+      PROVIDER_ACCOUNT: "<% PROVIDER_JWT_ACCOUNT %>"
+      PROVIDER_USER: PA_PAYER_CALLER
       DEMO_PERSONA: "<% DEMO_PERSONA %>"
     secrets:
     - {snowflakeSecret: <% PA_DB %>.APP.PG_CREDS, secretKeyRef: username, envVarName: PG_USER}
     - {snowflakeSecret: <% PA_DB %>.APP.PG_CREDS, secretKeyRef: password, envVarName: PG_PASSWORD}
-    - {snowflakeSecret: <% PA_DB %>.APP.PROVIDER_PAT, secretKeyRef: secret_string, envVarName: PROVIDER_PAT}
+    - {snowflakeSecret: <% PA_DB %>.APP.PROVIDER_KEY, secretKeyRef: secret_string, envVarName: PROVIDER_KEY}
     readinessProbe: {port: 8080, path: /healthz}
   endpoints:
   - {name: ui, port: 8080, public: true}

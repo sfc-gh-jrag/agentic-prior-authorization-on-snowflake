@@ -14,6 +14,11 @@ from db import dumps, emit, jload, pg_exec, pg_one, transition
 
 PROVIDER_URL = os.environ.get("PROVIDER_NOTIFY_URL", "")
 PROVIDER_PAT = os.environ.get("PROVIDER_PAT", "")
+# Key pair (preferred): JWT for provider user PROVIDER_USER, exchanged for a short-lived ingress token.
+PROVIDER_KEY = os.environ.get("PROVIDER_KEY", "")
+PROVIDER_ACCOUNT = os.environ.get("PROVIDER_ACCOUNT", "")
+PROVIDER_USER = os.environ.get("PROVIDER_USER", "PA_PAYER_CALLER")
+_tok = {"value": None, "exp": 0}
 PROVIDER_TOKEN = os.environ.get("PROVIDER_NOTIFY_TOKEN", "")
 EXT_REVIEW_ACTION = "http://hl7.org/fhir/us/davinci-pas/StructureDefinition/extension-reviewAction"
 ACTION = {"approved": ("A1", "Certified in total"), "modified": ("A2", "Certified - partial"),
@@ -63,11 +68,38 @@ def queued_response(c):
             "extension": [{"url": "urn:pa-hub:submission", "valueInteger": int(c.get("submission_seq") or 1)}]}
 
 
+def provider_auth():
+    """Authorization header for the provider ingress: key-pair token exchange when a key is mounted, else the PAT."""
+    if not (PROVIDER_KEY.startswith("-----") and PROVIDER_ACCOUNT):
+        return f'Snowflake Token="{PROVIDER_PAT}"'
+    if _tok["value"] and time.time() < _tok["exp"] - 120:
+        return f'Snowflake Token="{_tok["value"]}"'
+    import base64
+    import hashlib
+    import jwt
+    from cryptography.hazmat.primitives import serialization
+    acct, user = PROVIDER_ACCOUNT.upper(), PROVIDER_USER.upper()
+    key = serialization.load_pem_private_key(PROVIDER_KEY.encode(), password=None)
+    der = key.public_key().public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
+    fp = "SHA256:" + base64.b64encode(hashlib.sha256(der).digest()).decode()
+    now = int(time.time())
+    assertion = jwt.encode({"iss": f"{acct}.{user}.{fp}", "sub": f"{acct}.{user}", "iat": now, "exp": now + 3000},
+                           key, algorithm="RS256")
+    host = PROVIDER_URL.replace("https://", "").split("/")[0]
+    r = httpx.post(f"https://{acct.lower()}.snowflakecomputing.com/oauth/token", timeout=30, data={
+        "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer", "scope": f"session:role:{user} {host}",
+        "assertion": assertion})
+    if r.status_code != 200:
+        raise RuntimeError(f"token exchange {r.status_code}: {r.text[:300]}")
+    _tok["value"], _tok["exp"] = r.text.strip(), time.time() + 3000
+    return f'Snowflake Token="{_tok["value"]}"'
+
+
 def _deliver(body):
     if not PROVIDER_URL:
         return "no provider endpoint configured (local run): recorded as delivered"
     r = httpx.post(PROVIDER_URL.rstrip("/") + "/pas/notify", json=body, timeout=30,
-                   headers={"Authorization": f'Snowflake Token="{PROVIDER_PAT}"', "X-PA-Token": PROVIDER_TOKEN})
+                   headers={"Authorization": provider_auth(), "X-PA-Token": PROVIDER_TOKEN})
     r.raise_for_status()
     return f"provider acknowledged ({r.status_code})"
 

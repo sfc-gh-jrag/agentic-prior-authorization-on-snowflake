@@ -21,6 +21,11 @@ LLM_MODEL=claude-sonnet-5      # Cortex Agents + UM reviewers; the triage gate u
 DEMO_PERSONA=1                 # 1 = a demo persona acts on human review tasks so cases finish on their own
 LOAD_CORPUS=1                  # 1 = load the 1,000-case simulation corpus (dashboards); 0 = skip (faster install)
 
+# Two accounts only: a Business Critical payer cannot share to a lower-edition provider unless you
+# explicitly override the check (OVERRIDE SHARE RESTRICTIONS). The demo data is synthetic; set 1 only
+# if that is acceptable for your accounts.
+ALLOW_SHARE_TO_LOWER_EDITION=0
+
 # Container images
 IMAGE_SOURCE=prebuilt          # prebuilt = copy released images from IMAGE_REGISTRY; local = docker build from this repo
 IMAGE_REGISTRY=ghcr.io/sfc-gh-jrag/agentic-prior-authorization-on-snowflake

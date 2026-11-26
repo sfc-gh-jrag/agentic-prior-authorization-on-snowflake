@@ -31,7 +31,7 @@ def main():
                                                          "VBC_ACCESS_SQL": "SELECT 1;", "PAYER_ACCOUNT": "ORG-PAYER",
                                                          "PAYER_PAS_URL": "https://p.snowflakecomputing.app"}),
             "payer": side("payer", "PA_PAYER", {"PROVIDER_ACCOUNT_LOCATOR": "AB12345", "PROVIDER_ACCOUNT": "ORG.PROV",
-                                                "SHARE_ADD_ACCOUNTS": "SELECT 1;", "PROVIDER_NOTIFY_URL": "https://x"}),
+                                                "SHARE_ADD_ACCOUNTS": "SELECT 1;", "SHARE_OVERRIDE_GRANT": "-- x", "PROVIDER_JWT_ACCOUNT": "ORG-PROV", "PROVIDER_NOTIFY_URL": "https://x"}),
         }
         tmp = Path(tempfile.mkdtemp())
         try:

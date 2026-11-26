@@ -4,7 +4,7 @@
   python3 lib/pa.py state                     discover both accounts, write .state/{provider,payer}.json
   python3 lib/pa.py pg <side>                 Snowflake Postgres instance + network policy + PG_CREDS secret
   python3 lib/pa.py endpoints                 wait for both ingress URLs, record them in .state
-  python3 lib/pa.py link                      cross-side identities: key pair (provider -> payer), PAT (payer -> provider)
+  python3 lib/pa.py link                      cross-side identities: a key pair in each direction
   python3 lib/pa.py api <side> <METHOD> <path> [json]   call the app through its PA_API service function
   python3 lib/pa.py smoke [--runs N]          reset, burst the 7 demo templates, check every path
   python3 lib/pa.py status | urls
@@ -32,7 +32,7 @@ DEFAULTS = {
     "POOL_FAMILY": "CPU_X64_S", "PG_FAMILY": "STANDARD_M", "PG_STORAGE_GB": "10",
     "LLM_MODEL": "claude-sonnet-5", "DEMO_PERSONA": "1", "LOAD_CORPUS": "1",
     "IMAGE_SOURCE": "prebuilt", "IMAGE_REGISTRY": "ghcr.io/sfc-gh-jrag/agentic-prior-authorization-on-snowflake",
-    "IMAGE_VERSION": "v1.0.0",
+    "IMAGE_VERSION": "v1.0.0", "ALLOW_SHARE_TO_LOWER_EDITION": "0",
 }
 
 G, Y, R, D, B, X = "\033[32m", "\033[33m", "\033[31m", "\033[2m", "\033[1m", "\033[0m"
@@ -194,9 +194,13 @@ def state():
                  "PG_HOST": load(s).get("PG_HOST", ""),
                  "ACCOUNT": me, "PEER": peer})
     # Payer: who the VBC share goes to (row filter + consumer).
-    save("payer", {"PROVIDER_ACCOUNT_LOCATOR": p["locator"], "PROVIDER_ACCOUNT": p["ident"],
+    save("payer", {"SHARE_OVERRIDE_GRANT": "GRANT OVERRIDE SHARE RESTRICTIONS ON ACCOUNT TO ROLE PA_PAYER_ADMIN;  -- ALLOW_SHARE_TO_LOWER_EDITION=1"
+                   if c["ALLOW_SHARE_TO_LOWER_EDITION"] == "1" and not single else "-- no share-restriction override",
+                   "PROVIDER_ACCOUNT_LOCATOR": p["locator"], "PROVIDER_ACCOUNT": p["ident"],
+                   "PROVIDER_JWT_ACCOUNT": p["url_ident"].upper(),
                    "SHARE_ADD_ACCOUNTS": "-- one account: no share consumer" if single
-                   else f"ALTER SHARE PA_VBC_SHARE ADD ACCOUNTS = {p['ident']};",
+                   else f"ALTER SHARE PA_VBC_SHARE ADD ACCOUNTS = {p['ident']}"
+                   + (" SHARE_RESTRICTIONS = false;" if c["ALLOW_SHARE_TO_LOWER_EDITION"] == "1" else ";"),
                    "PROVIDER_NOTIFY_URL": yy.get("PROVIDER_NOTIFY_URL", "")})
     # Provider: where the payer's VBC views come from.
     if single:
@@ -227,10 +231,9 @@ def egress():
     if p.get("PAYER_PAS_URL"):
         ph.append(p["PAYER_PAS_URL"].replace("https://", "").rstrip("/") + ":443")
     yh = [f"{y['PG_HOST']}:5432"] if y.get("PG_HOST") else []
+    yh += [f"{p['ACCOUNT']['url_ident'].lower()}.snowflakecomputing.com:443"]   # key-pair token exchange
     if y.get("PROVIDER_NOTIFY_URL"):
         yh.append(y["PROVIDER_NOTIFY_URL"].replace("https://", "").rstrip("/") + ":443")
-    if not yh:   # a network rule needs one entry; the payer's own deployment host is harmless
-        yh = [f"{y['ACCOUNT']['url_ident'].lower()}.snowflakecomputing.com:443"]
     save("provider", {"EGRESS_HOSTS": sqlist(dict.fromkeys(ph))})
     save("payer", {"EGRESS_HOSTS": sqlist(dict.fromkeys(yh))})
 
@@ -354,57 +357,29 @@ def _caller_user(side, user, service_role, policy_rule_db):
         q(side, s)
 
 
-def _mint_pat(side, user):
-    """PAT for service user <user>, restricted to its single role. Some accounts also require the session
-    role to equal the restriction: then mint it as that role (temporarily granted to the installing user)."""
-    import snowflake.connector
-    sql = (f"ALTER USER {user} ADD PROGRAMMATIC ACCESS TOKEN PA_LINK ROLE_RESTRICTION = '{user}' "
-           "DAYS_TO_EXPIRY = 365 COMMENT = 'prior auth partner link'")
-
-    def run(conn):
-        cur = conn.cursor()
-        cur.execute(sql)
-        return cur.fetchone()[[d[0].lower() for d in cur.description].index("token_secret")]
-    try:
-        return run(cx(side))
-    except snowflake.connector.errors.ProgrammingError as e:
-        if "099421" not in str(e):
-            raise
-    me = q1(side, "SELECT CURRENT_USER()")
-    q(side, f"GRANT MODIFY PROGRAMMATIC AUTHENTICATION METHODS ON USER {user} TO ROLE {user}")
-    q(side, f'GRANT ROLE {user} TO USER "{me}"')
-    try:
-        return run(cx(side, role=user))
-    finally:
-        q(side, f'REVOKE ROLE {user} FROM USER "{me}"')
-
-
-def link():
+def _key_pair(user_side, user, secret_side, secret, owner):
+    """Fresh RSA key pair: public key on service user <user>, private key (PEM) in <secret>. Never printed."""
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.asymmetric import rsa
-    # provider -> payer: key pair on payer user PA_PROVIDER_CALLER; the private key lives in the provider account.
-    _caller_user("payer", "PA_PROVIDER_CALLER", "PA_PAYER.APP.PAS_GATEWAY!CALLER", "PA_PAYER")
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     pem = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()).decode()
     pub = key.public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo).decode()
-    body = "".join(l for l in pub.splitlines() if "-----" not in l)
-    q("payer", f"ALTER USER PA_PROVIDER_CALLER SET RSA_PUBLIC_KEY = '{body}'")
-    cx("provider").cursor().execute("CREATE OR REPLACE SECRET PA_PROVIDER.APP.PAYER_KEY TYPE = GENERIC_STRING SECRET_STRING = %s "
-                                    "COMMENT = 'RSA key for payer user PA_PROVIDER_CALLER'", (pem,))
-    q("provider", "GRANT OWNERSHIP ON SECRET PA_PROVIDER.APP.PAYER_KEY TO ROLE PA_PROVIDER_ADMIN COPY CURRENT GRANTS")
-    say("provider -> payer: key pair set on PA_PROVIDER_CALLER, private key in PA_PROVIDER.APP.PAYER_KEY")
-    # payer -> provider: PAT for provider user PA_PAYER_CALLER, stored in the payer account.
+    q(user_side, f"ALTER USER {user} SET RSA_PUBLIC_KEY = '{''.join(l for l in pub.splitlines() if '-----' not in l)}'")
+    cx(secret_side).cursor().execute(f"CREATE OR REPLACE SECRET {secret} TYPE = GENERIC_STRING SECRET_STRING = %s "
+                                     f"COMMENT = 'RSA key for user {user}'", (pem,))
+    q(secret_side, f"GRANT OWNERSHIP ON SECRET {secret} TO ROLE {owner} COPY CURRENT GRANTS")
+
+
+def link():
+    """Key pair in both directions: each side signs a JWT for the other side's service user and exchanges it
+    for a short-lived ingress token. (Key pairs avoid PAT role-restriction policies, which vary by account.)"""
+    _caller_user("payer", "PA_PROVIDER_CALLER", "PA_PAYER.APP.PAS_GATEWAY!CALLER", "PA_PAYER")
+    _key_pair("payer", "PA_PROVIDER_CALLER", "provider", "PA_PROVIDER.APP.PAYER_KEY", "PA_PROVIDER_ADMIN")
+    say("provider -> payer: key pair on payer user PA_PROVIDER_CALLER, private key in PA_PROVIDER.APP.PAYER_KEY")
     _caller_user("provider", "PA_PAYER_CALLER", "PA_PROVIDER.APP.PA_HUB_API!PA_USER", "PA_PROVIDER")
-    try:
-        q("provider", "ALTER USER PA_PAYER_CALLER REMOVE PROGRAMMATIC ACCESS TOKEN PA_LINK")
-    except Exception:  # noqa: BLE001 - first run: no token yet
-        pass
-    tok = _mint_pat("provider", "PA_PAYER_CALLER")
-    cx("payer").cursor().execute("CREATE OR REPLACE SECRET PA_PAYER.APP.PROVIDER_PAT TYPE = GENERIC_STRING SECRET_STRING = %s "
-                                 "COMMENT = 'PAT for provider user PA_PAYER_CALLER'", (tok,))
-    q("payer", "GRANT OWNERSHIP ON SECRET PA_PAYER.APP.PROVIDER_PAT TO ROLE PA_PAYER_ADMIN COPY CURRENT GRANTS")
+    _key_pair("provider", "PA_PAYER_CALLER", "payer", "PA_PAYER.APP.PROVIDER_KEY", "PA_PAYER_ADMIN")
     save("payer", {"LINKED_AT": time.strftime("%Y-%m-%d")})
-    say("payer -> provider: PAT for PA_PAYER_CALLER in PA_PAYER.APP.PROVIDER_PAT (365 days; ./install.sh link rotates it)")
+    say("payer -> provider: key pair on provider user PA_PAYER_CALLER, private key in PA_PAYER.APP.PROVIDER_KEY")
 
 
 # ---------------------------------------------------------------- app API through the service function

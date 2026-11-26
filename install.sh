@@ -11,7 +11,7 @@
 #   ./install.sh demo            reset, then run the 7-case demo burst and check every path
 #   ./install.sh reset           clear all cases on both sides (keeps the install)
 #   ./install.sh pause | resume  suspend everything between demos (storage-only cost) / bring it back
-#   ./install.sh link            re-create the cross-side identities (rotates the PAT and key)
+#   ./install.sh link            re-create the cross-side identities (rotates both key pairs)
 #   ./install.sh uninstall       drop everything the installer created (asks to confirm)
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -127,7 +127,7 @@ s_images() {
     docker push -q "$REG/$IMG:$TAG" >/dev/null
   done
 }
-s_services() { for s in payer provider; do render $s; sql $s 60_service; done; pa wait_ready payer; pa wait_ready provider; }
+s_services() { pa state >/dev/null; s_network; for s in payer provider; do render $s; sql $s 60_service; done; pa wait_ready payer; pa wait_ready provider; }
 s_endpoints() { pa endpoints; s_network; }
 s_link() { pa link; render provider; sql provider 70_vbc_mount; }
 s_restart() { pa state >/dev/null; s_network; for s in payer provider; do render $s; sql $s 60_service; done

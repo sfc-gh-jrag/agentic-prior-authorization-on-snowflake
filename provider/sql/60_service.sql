@@ -5,8 +5,7 @@ USE ROLE <% PA_ADMIN_ROLE %>;
 USE WAREHOUSE <% PA_WH %>;
 USE SCHEMA <% PA_DB %>.APP;
 
--- The service owner role runs SQL as the service user; give it the app role's data access.
-GRANT ROLE <% PA_APP_ROLE %> TO ROLE <% PA_ADMIN_ROLE %>;
+-- The service owner role runs SQL as the service user; 00_setup grants it the app role (as ACCOUNTADMIN).
 
 CREATE SERVICE IF NOT EXISTS PA_HUB_API
   IN COMPUTE POOL <% PA_POOL %>
