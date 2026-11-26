@@ -31,7 +31,7 @@ while [ $# -gt 0 ]; do
   shift
 done
 
-if [ -t 1 ]; then B=$'\033[1m'; G=$'\033[32m'; R=$'\033[31m'; D=$'\033[2m'; X=$'\033[0m'; else B= G= R= D= X=; fi
+if [ -t 1 ]; then B=$'\033[1m'; G=$'\033[32m'; R=$'\033[31m'; D=$'\033[2m'; X=$'\033[0m'; else B=''; G=''; R=''; D=''; X=''; fi
 T0=$(date +%s)
 hdr() { printf "\n${B}[%s/%s] %s${X} ${D}(%ss)${X}\n" "$1" "${#STEPS[@]}" "$2" "$(( $(date +%s) - T0 ))"; }
 fail() { printf "${R}!! %s${X}\n   see docs/TROUBLESHOOTING.md; fix and re-run ./install.sh (it resumes at the failed step)\n" "$1" >&2; exit 1; }
