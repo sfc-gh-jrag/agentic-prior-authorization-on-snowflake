@@ -83,6 +83,7 @@ These paths come from the data and the models, not from hardcoded routing. A dem
 
 ## Docs
 
+- **[docs/SE_DEMO_GUIDE.pdf](docs/SE_DEMO_GUIDE.pdf): how to demo this to a customer.** The story, a prep checklist, the 7 scenarios, scene-by-scene clicks and talk track with screenshots, 15/30/45-minute cuts, objection handling and troubleshooting.
 - [docs/QUICKSTART.md](docs/QUICKSTART.md): a walk through the install, step by step, with what each step creates
 - [docs/CUSTOMIZE.md](docs/CUSTOMIZE.md): your own policies, orders, thresholds, models and branding
 - [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md): fixes for the common errors
