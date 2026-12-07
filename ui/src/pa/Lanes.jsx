@@ -171,14 +171,14 @@ export function LaneInt({ c, detail, events, biz, tech, onChange }) {
       {more === "packet" && <PacketReview c={c} mode="view" live={chat.length} />}
       <div className="card flat mt8 int-main"><div className="row"><h3>Conversation with the PA coordinator agent</h3><span className="sp" />
         <button className="btn sm" onClick={() => setBig(true)} title="Open the full conversation">⤢ Expand</button></div>
-        <Thread chat={chat} tech={tech} full active={active} busy={busy} onApply={apply} onApplyAll={applyAll} isApplied={isApplied} onView={setDoc} pkey={pkey} live={rd} pending={pending} seedT0={seedT0} />
+        <Thread chat={chat} tech={tech} full active={active} busy={busy} onApply={apply} onApplyAll={applyAll} isApplied={isApplied} onView={setDoc} pkey={pkey} live={rd} pending={pending} seedT0={seedT0} onGrade={regrade} onSignoff={signoff} />
         {input}
       </div>
       {big && <div className="modal-bg" onClick={() => setBig(false)}>
         <div className="modal int-modal" role="dialog" aria-label="Conversation with the PA coordinator agent" onClick={(e) => e.stopPropagation()}>
           <div className="row"><h3>Conversation with the PA coordinator agent · {c.case_id}</h3><span className="sp" />
             <button className="btn sm" onClick={() => setBig(false)}>✕ Close</button></div>
-          <Thread chat={chat} tech={tech} full active={active} busy={busy} onApply={apply} onApplyAll={applyAll} isApplied={isApplied} onView={setDoc} pkey={pkey} live={rd} pending={pending} seedT0={seedT0} onEsc={() => setBig(false)} />
+          <Thread chat={chat} tech={tech} full active={active} busy={busy} onApply={apply} onApplyAll={applyAll} isApplied={isApplied} onView={setDoc} pkey={pkey} live={rd} pending={pending} seedT0={seedT0} onGrade={regrade} onSignoff={signoff} onEsc={() => setBig(false)} />
           {input}
         </div></div>}
       <Attempts c={c} />
@@ -195,7 +195,7 @@ const OUTCOME = { RELEASING: "Released · queued to payer", SUBMITTED: "Released
 // The chat thread. Bubbles use msg-u / msg-a (a bare .b class collides with the global button style).
 // The card shows a shortened reply; full (the expanded view) shows the whole reply.
 const SHORT = 600;
-function Thread({ chat, tech, full, onEsc, active, busy, onApply, onApplyAll, isApplied, onView, pkey, live, pending, seedT0 }) {
+function Thread({ chat, tech, full, onEsc, active, busy, onApply, onApplyAll, isApplied, onView, pkey, live, pending, seedT0, onGrade, onSignoff }) {
   const end = useRef(null);
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [chat.length, !!pending]);
   useEffect(() => {
@@ -223,7 +223,13 @@ function Thread({ chat, tech, full, onEsc, active, busy, onApply, onApplyAll, is
               disabled={!active || !!busy} busy={pkey && busy === `p-${pkey(p)}`} onApply={() => onApply && onApply(p)} onView={() => onView && onView(p.source_doc)} />)}
             {/* one verdict only: the live check, under the latest reply (per-reply snapshots went stale after Apply) */}
             {live && e === chat[chat.length - 1] && !seeded &&
-              <div className={`verdict ${live.ready ? "ok" : ""}`}>Hub check now: {live.verdict || (live.ready ? "Ready for release" : "Not ready")}</div>}</div>
+              <div className={`verdict ${live.ready ? "ok" : ""}`}>Hub check now: {live.verdict || (live.ready ? "Ready for release" : "Not ready")}
+                {/* act where the answer is: no scrolling back up to the status bar */}
+                {active && live.ready && (onGrade || onSignoff) && <div className="row gap mt8">
+                  {onGrade && (live.readiness == null || live.grading) && <button className="btn sm pri" disabled={!!busy || live.grading} onClick={onGrade}>
+                    {live.grading || busy === "grade" ? <><span className="dots" /> Grading…</> : "Grade now"}</button>}
+                  {onSignoff && <button className={`btn sm ${live.readiness != null && !live.grading ? "pri" : ""}`} disabled={!!busy || live.grading} onClick={onSignoff}>
+                    {busy === "sign" ? "Running gate…" : "Sign off → release gate"}</button>}</div>}</div>}</div>
         </React.Fragment>);
     })}
       {pending && <><div className="msg-u"><span className="who">You</span>{pending.text}</div><Working t0={pending.t0} /></>}
