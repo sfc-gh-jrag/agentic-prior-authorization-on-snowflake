@@ -2,7 +2,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Arch from "../Arch.jsx";
 import { api, dur, NAV_ICON, NavToggle, Pill, post, useEvents, useLive, useNavRail, useTheme } from "../pa/lib.jsx";
-import { Chips, PayerDashboard } from "../pa/Dashboard.jsx";
+import { PayerDashboard } from "../pa/Dashboard.jsx";
 import AuthView from "./AuthView.jsx";
 import { DONE, IN_REVIEW, LEVEL, LevelPill, Mini, OUTCOME, Path, SlaCell, StatusPill } from "./lib.jsx";
 import "./payer.css";
@@ -13,16 +13,9 @@ const TASK = { nurse_review: ["Nurse review", "UM nurse: approve, request info o
   p2p: ["Peer-to-peer", "Offered to the ordering provider", "p-warn"] };
 
 function Worklist({ cases, onOpen }) {
-  const [f, setF] = useState("all");
-  const soon = (c) => !DONE.has(c.status) && c.status !== "PENDED_INFO" && new Date(c.due_at) - Date.now() < 86400e3;
-  const match = { all: () => true, due: soon, review: (c) => IN_REVIEW.has(c.status), pended: (c) => c.status === "PENDED_INFO", done: (c) => DONE.has(c.status) };
-  const rows = cases.filter(match[f])
-    .sort((a, b) => (f === "done" ? new Date(b.decided_at) - new Date(a.decided_at) : f === "all" ? 0 : new Date(a.due_at) - new Date(b.due_at)));
-  const chips = [["all", "All"], ["due", "Due within 24h", 0, true], ["review", "In review"], ["pended", "Pended for info"], ["done", "Decided"]]
-    .map(([k, l, , hot]) => [k, l, cases.filter(match[k]).length, hot]);
+  const rows = cases;
   return (
     <section className="wrap">
-      <Chips items={chips} value={f} onChange={setF} />
       <div className="card tight">
         <table><thead><tr><th>Auth request</th><th>Member · Service</th><th>Review level</th><th>Journey</th><th>Status</th><th>Clock</th></tr></thead>
           <tbody>{rows.map((c) => (
