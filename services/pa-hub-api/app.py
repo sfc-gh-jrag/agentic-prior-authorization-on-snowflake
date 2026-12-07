@@ -624,4 +624,5 @@ if STATIC.exists():
     @app.get("/{path:path}")
     def spa(path: str):
         f = STATIC / path
-        return FileResponse(f if path and f.is_file() else STATIC / "index.html")
+        # the shell must revalidate each load so a redeploy is picked up; hashed /assets/* can stay cached
+        return FileResponse(f if path and f.is_file() else STATIC / "index.html", headers={"Cache-Control": "no-cache"})
