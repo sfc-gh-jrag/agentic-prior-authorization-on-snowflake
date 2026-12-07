@@ -39,7 +39,7 @@ HELD_DOCS = {"ORD-90002": [
 ]}
 TRACES = pathlib.Path(__file__).parent / "demo" / "traces"
 
-S = {"running": False, "interval_s": int(env("DEMO_INTERVAL_S", "30")), "speed": 1.0,
+S = {"running": False, "interval_s": int(env("DEMO_INTERVAL_S", "10")), "speed": 1.0,
      "persona": env("DEMO_PERSONA", "0") == "1",   # off by default: the presenter opts in from the Admin menu
      "replay": env("DEMO_REPLAY", "0") == "1", "mode": None, "batch": None, "launched": 0, "next_at": None, "log": []}
 _lock = threading.Lock()
@@ -186,6 +186,9 @@ def _arrivals(run):
     # only the loop from the latest Start may launch: a quick Stop/Start must not leave two loops racing
     alive = lambda: S["running"] and S.get("run") == run
     while alive():
+        # first case goes out the moment Start is pressed; the next ones keep a fixed cadence from each launch's start,
+        # so a slow launch does not push the schedule back
+        t0 = time.time()
         # DEMO-000N runs scenario ((N-1) mod 7)+1, cycling 1..7 with no back-to-back repeats. The position comes from the
         # orders already in Snowflake, so Stop/Start, a restart or a redeploy continue the cycle; Reset starts it at 1.
         try:
@@ -200,7 +203,7 @@ def _arrivals(run):
             except Exception as e:
                 _log(f"launch failed: {e}")
         wait = S["interval_s"] / S["speed"]
-        S["next_at"] = time.time() + wait
+        S["next_at"] = t0 + wait
         while alive() and time.time() < S["next_at"]:
             time.sleep(0.5)
 

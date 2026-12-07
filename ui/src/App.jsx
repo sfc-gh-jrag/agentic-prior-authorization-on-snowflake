@@ -117,7 +117,7 @@ function Admin({ demo, onDone }) {
         <div className="row gap">{d.running && d.mode !== "burst" ? <button className="btn" disabled={!!busy} onClick={() => ctl("stop")}>■ Stop</button>
           : <button className="btn pri" disabled={!!busy || d.running} onClick={() => ctl("start", { interval_s: d.interval_s, speed: d.speed })}>▶ Start</button>}
           <select className="btn sm" value={d.speed || 1} onChange={(e) => ctl("configure", { speed: +e.target.value })}><option value="1">1×</option><option value="2">2×</option></select>
-          <select className="btn sm" value={d.interval_s || 30} onChange={(e) => ctl("configure", { interval_s: +e.target.value })}>{[10, 20, 30, 45, 60].map((s) => <option key={s} value={s}>every {s}s</option>)}</select></div>
+          <select className="btn sm" value={d.interval_s || 10} onChange={(e) => ctl("configure", { interval_s: +e.target.value })}>{[10, 20, 30, 45, 60].map((s) => <option key={s} value={s}>every {s}s</option>)}</select></div>
         <div className="mute xs mt8">Burst: all 7 scenarios at once, then stops</div>
         <div className="row gap"><button className="btn" disabled={!!busy || d.running} onClick={() => ctl("burst")}>
           {d.mode === "burst" ? "Launching 7…" : "⚡ Quick burst (7)"}</button></div>
