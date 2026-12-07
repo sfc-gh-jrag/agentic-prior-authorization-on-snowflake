@@ -29,4 +29,4 @@ ALLOW_SHARE_TO_LOWER_EDITION=0
 # Container images
 IMAGE_SOURCE=prebuilt          # prebuilt = copy released images from IMAGE_REGISTRY; local = docker build from this repo
 IMAGE_REGISTRY=ghcr.io/sfc-gh-jrag/agentic-prior-authorization-on-snowflake
-IMAGE_VERSION=v1.0.0
+IMAGE_VERSION=v1.1.0

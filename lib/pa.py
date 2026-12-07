@@ -32,7 +32,7 @@ DEFAULTS = {
     "POOL_FAMILY": "CPU_X64_S", "PG_FAMILY": "STANDARD_M", "PG_STORAGE_GB": "10",
     "LLM_MODEL": "claude-sonnet-5", "DEMO_PERSONA": "1", "LOAD_CORPUS": "1",
     "IMAGE_SOURCE": "prebuilt", "IMAGE_REGISTRY": "ghcr.io/sfc-gh-jrag/agentic-prior-authorization-on-snowflake",
-    "IMAGE_VERSION": "v1.0.0", "ALLOW_SHARE_TO_LOWER_EDITION": "0",
+    "IMAGE_VERSION": "v1.1.0", "ALLOW_SHARE_TO_LOWER_EDITION": "0",
 }
 
 G, Y, R, D, B, X = "\033[32m", "\033[33m", "\033[31m", "\033[2m", "\033[1m", "\033[0m"

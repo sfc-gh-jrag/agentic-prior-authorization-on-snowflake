@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "lib"))
 import render  # noqa: E402
 
-BASE = {"ORCHESTRATOR": "controller", "LLM_MODEL": "claude-sonnet-5", "DEMO_PERSONA": "1", "IMAGE_TAG": "v1.0.0",
+BASE = {"ORCHESTRATOR": "controller", "LLM_MODEL": "claude-sonnet-5", "DEMO_PERSONA": "1", "IMAGE_TAG": "v1.1.0",
         "BUILD": "1", "POOL_FAMILY": "CPU_X64_S", "SKILL_VERSION": "v3", "PG_HOST": "h.postgres.snowflake.app",
         "EGRESS_HOSTS": "'h.postgres.snowflake.app:5432'"}
 
