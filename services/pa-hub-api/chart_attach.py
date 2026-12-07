@@ -26,6 +26,13 @@ def open_asks(ctx):
                          "answered": key in answered})
     gaps = (ctx.gate or {}).get("structural_gaps") or {}
     missing = gaps.get("attachments_missing") or []
+    # policy criteria the critic found unsupported: a chart file can supply the missing evidence (e.g. a nursing
+    # intake for "symptoms of heart failure"). Attaching it against the criterion re-cites that criterion's answers.
+    text = {c.get("id"): c.get("text") for c in ctx.criteria or []}
+    for c in (ctx.critic or {}).get("criteria") or []:
+        if not c.get("met") and c.get("id") in text:
+            asks.append({"key": f"critic:{c['id']}", "source": "critic", "criterion": c["id"],
+                         "text": f"{c['id']} {text[c['id']]}", "answered": False})
     if missing:
         texts = {r["ITEM_ID"]: r["TEXT"] for r in sf_rows(
             f"SELECT ITEM_ID, TEXT FROM {DB}.CLINICAL.QUESTIONNAIRE WHERE ITEM_ID IN ({','.join(['%s'] * len(missing))})",
@@ -55,8 +62,9 @@ def chart_docs(ctx):
     return {"asks": open_asks(ctx), "documents": out}
 
 
-def attach(ctx, path, by, ask=None):
-    """Attach one chart file as the signed-in person. `ask` is the key of the open ask it answers (optional)."""
+def attach(ctx, path, by, ask=None, regrade=True):
+    """Attach one chart file as the signed-in person. `ask` is the key of the open ask it answers (optional).
+    regrade=False when the caller grades next anyway (a refine re-runs the lane and its critic)."""
     status = (pg_one("SELECT status FROM pa.pa_case WHERE case_id=%s", (ctx.case_id,)) or {}).get("status")
     if status not in ATTACH_STATUSES:
         raise ValueError(f"documents can be attached during coordinator review or Interactive work (case is {status})")
@@ -79,6 +87,21 @@ def attach(ctx, path, by, ask=None):
     if target and target.get("item_id") and target["source"] == "gate":
         lane_int.record_answer(ctx, target["item_id"], f"{title} attached ({path.rsplit('/', 1)[-1]})", path, by,
                                proposed_by="coordinator")
+    if target and target["source"] == "critic":
+        _recite(ctx, target["criterion"], path, by)
     ctx.save()
-    lane_int.regrade(steps.CaseContext.load(ctx.case_id), by, stage=stage)
+    if regrade:
+        lane_int.regrade(steps.CaseContext.load(ctx.case_id), by, stage=stage)
     return chart_docs(steps.CaseContext.load(ctx.case_id))
+
+
+def _recite(ctx, criterion, path, by):
+    """Point the criterion's answers at the attached file (same answers, new source) so the critic reads it.
+    The positive answers carry the claim ("symptoms present"); if there are none, every answered item moves."""
+    rows = sf_rows(f"""SELECT q.ITEM_ID, r.ANSWER::STRING ANSWER FROM {DB}.CLINICAL.QUESTIONNAIRE q
+                       JOIN {DB}.CLINICAL.ORDER_REQUEST o ON q.POLICY_ID = o.CRD_RESULT:questionnaire::STRING
+                       JOIN {DB}.CLINICAL.V_EFFECTIVE_RESPONSE r ON r.ORDER_ID = o.ORDER_ID AND r.ITEM_ID = q.ITEM_ID
+                       WHERE o.ORDER_ID = %s AND q.CRITERION_ID = %s ORDER BY q.SEQ""", [ctx.order_id, criterion])
+    yes = [r for r in rows if str(r["ANSWER"]).strip('"').lower() in ("true", "yes")]
+    for r in yes or rows:
+        lane_int.record_answer(ctx, r["ITEM_ID"], str(r["ANSWER"]).strip('"'), path, by, proposed_by="coordinator")

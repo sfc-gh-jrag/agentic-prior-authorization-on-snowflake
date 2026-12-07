@@ -127,72 +127,9 @@ END;
 $$;
 GRANT USAGE ON PROCEDURE CLONE_DEMO_ORDERS(ARRAY) TO ROLE <% PA_APP_ROLE %>;
 
--- Demo scenario 8: an outside lab "sends" a report that was missing from the chart. Only the held documents
--- below (staged by generate_chart_docs.py HELD, never in the seed manifest) can be attached, only to a DEMO-*
--- order for the same patient. Owner's rights like CLONE_DEMO_ORDER; RESET_DEMO already deletes DEMO-* rows.
-CREATE OR REPLACE PROCEDURE ATTACH_DEMO_DOCUMENT(P_ORDER STRING, P_PATH STRING)
-RETURNS VARIANT
-LANGUAGE SQL
-EXECUTE AS OWNER
-AS
-$$
-DECLARE
-  n NUMBER;
-BEGIN
-  IF (NOT STARTSWITH(:P_ORDER, 'DEMO-')) THEN
-    RETURN OBJECT_CONSTRUCT('ok', FALSE, 'error', 'order id must start with DEMO-');
-  END IF;
-  DELETE FROM <% PA_DB %>.CLINICAL.DOCUMENT_ATTACHMENT WHERE ORDER_ID = :P_ORDER AND RELATIVE_PATH = :P_PATH;
-  INSERT INTO <% PA_DB %>.CLINICAL.DOCUMENT_ATTACHMENT (ORDER_ID, MRN, RELATIVE_PATH, DOC_TYPE, DOC_DATE, SOURCE, AUTHOR, TITLE)
-  SELECT :P_ORDER, h.MRN, h.RELATIVE_PATH, h.DOC_TYPE, h.DOC_DATE::DATE, h.SOURCE, h.AUTHOR, h.TITLE
-  FROM (SELECT * FROM VALUES
-    ('LH-0048214','LH-0048214/2026-09-03_surgical_pathology.pdf','Pathology report','2026-09-03',
-     'Riverbend Pathology Associates (outside lab)','Anita Desai, MD - Anatomic Pathology','Surgical Pathology Report - Lung Biopsy'),
-    ('LH-0048214','LH-0048214/2026-09-05_pdl1_22c3_report.pdf','Biomarker report','2026-09-05',
-     'Riverbend Pathology Associates (outside lab)','Anita Desai, MD - Anatomic Pathology','PD-L1 IHC 22C3 pharmDx Report')
-    AS t(MRN, RELATIVE_PATH, DOC_TYPE, DOC_DATE, SOURCE, AUTHOR, TITLE)) h
-  JOIN <% PA_DB %>.CLINICAL.ORDER_REQUEST o ON o.ORDER_ID = :P_ORDER AND o.MRN = h.MRN
-  WHERE h.RELATIVE_PATH = :P_PATH;
-  n := SQLROWCOUNT;
-  IF (n = 0) THEN
-    RETURN OBJECT_CONSTRUCT('ok', FALSE, 'error', 'not a held document for this order''s patient');
-  END IF;
-  RETURN OBJECT_CONSTRUCT('ok', TRUE, 'order_id', :P_ORDER, 'path', :P_PATH);
-END;
-$$;
-GRANT USAGE ON PROCEDURE ATTACH_DEMO_DOCUMENT(STRING, STRING) TO ROLE <% PA_APP_ROLE %>;
-
--- Demo: the coordinator files a note that was not in the chart when the order was signed (a telephone nursing
--- intake for the grey-zone echo). Only the held notes below, only for a DEMO-* order of the same patient.
-CREATE OR REPLACE PROCEDURE FILE_DEMO_NOTE(P_ORDER STRING, P_NOTE STRING)
-RETURNS VARIANT
-LANGUAGE SQL
-EXECUTE AS OWNER
-AS
-$$
-DECLARE
-  n NUMBER;
-BEGIN
-  IF (NOT STARTSWITH(:P_ORDER, 'DEMO-')) THEN
-    RETURN OBJECT_CONSTRUCT('ok', FALSE, 'error', 'order id must start with DEMO-');
-  END IF;
-  DELETE FROM <% PA_DB %>.CLINICAL.CLINICAL_NOTE WHERE NOTE_ID = :P_NOTE;
-  INSERT INTO <% PA_DB %>.CLINICAL.CLINICAL_NOTE (NOTE_ID, MRN, CLINICIAN_ID, NOTE_DATE, NOTE_TYPE, CPT_CONTEXT, NOTE_TEXT)
-  SELECT h.NOTE_ID, h.MRN, h.CLINICIAN_ID, CURRENT_DATE(), h.NOTE_TYPE, h.CPT, h.NOTE_TEXT
-  FROM (SELECT * FROM VALUES
-    ('N-H0105','LH-0048239','C05','Nursing intake','93306',
-     'Pre-operative nursing intake, in clinic. Patient reports new exertional dyspnea climbing one flight of stairs over the past 2 months (NYHA class II) and evening ankle swelling. Exam: bilateral 1+ pitting ankle edema; grade 2/6 systolic murmur, louder than the 2019 description. Assessment by Dr. R. Kim: symptoms suggestive of heart failure and suspected valvular heart disease; transthoracic echocardiogram indicated before elective hernia repair.')
-    AS t(NOTE_ID, MRN, CLINICIAN_ID, NOTE_TYPE, CPT, NOTE_TEXT)) h
-  JOIN <% PA_DB %>.CLINICAL.ORDER_REQUEST o ON o.ORDER_ID = :P_ORDER AND o.MRN = h.MRN
-  WHERE h.NOTE_ID = :P_NOTE;
-  n := SQLROWCOUNT;
-  IF (n = 0) THEN
-    RETURN OBJECT_CONSTRUCT('ok', FALSE, 'error', 'not a held note for this order''s patient');
-  END IF;
-  RETURN OBJECT_CONSTRUCT('ok', TRUE, 'order_id', :P_ORDER, 'note_id', :P_NOTE);
-END;
-$$;
-GRANT USAGE ON PROCEDURE FILE_DEMO_NOTE(STRING, STRING) TO ROLE <% PA_APP_ROLE %>;
+-- Retired demo shortcuts: the persona now attaches chart files through the same path a coordinator uses.
+DROP PROCEDURE IF EXISTS ATTACH_DEMO_DOCUMENT(STRING, STRING);
+DROP PROCEDURE IF EXISTS FILE_DEMO_NOTE(STRING, STRING);
 
 -- Interactive lane: attach a file that is already in the patient's chart folder (@CHART_DOCS/<MRN>/...) to the order.
 -- Owner's rights; the app role keeps SELECT-only on DOCUMENT_ATTACHMENT. Refuses paths outside the order's MRN folder

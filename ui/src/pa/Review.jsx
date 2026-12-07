@@ -83,8 +83,9 @@ export function SourceDrawer({ caseId, docId, onClose }) {
   );
 }
 
-// Evidence already in the patient's chart but not on this order: answer the payer's request for information (or a
-// missing attachment) by attaching the right file. Ranking is the hub's keyword match; the coordinator decides.
+// Evidence already in the patient's chart but not on this order: answer the payer's request for information, a
+// missing attachment or a criterion the critic found unsupported by attaching the right file. Ranking is the hub's
+// keyword match; the coordinator decides.
 function ChartDocs({ caseId, onAttached, onOpen, disabled }) {
   const [d, setD] = useState(null);
   const [busy, setBusy] = useState("");
@@ -114,7 +115,7 @@ function ChartDocs({ caseId, onAttached, onOpen, disabled }) {
         const best = d.documents.find((x) => x.suggested_for === a.key);
         return (
           <div key={a.key} className="mt8">
-            <div className="mute xs">{a.source === "payer" ? "Payer asked for" : "Missing attachment"}: <b>{a.text}</b></div>
+            <div className="mute xs">{a.source === "payer" ? "Payer asked for" : a.source === "critic" ? "Not supported by the chart yet" : "Missing attachment"}: <b>{a.text}</b></div>
             {best ? <Doc doc={best} ask={a.key} />
               : <div className="mute xs">No matching file in the chart. Pick one below, or take it over (Interactive).</div>}
           </div>);
@@ -126,7 +127,7 @@ function ChartDocs({ caseId, onAttached, onOpen, disabled }) {
           <summary className="mute xs">Other files in the chart</summary>
           {d.documents.filter((x) => !asks.some((a) => a.key === x.suggested_for)).map((x) => <Doc key={x.path} doc={x} />)}
         </details>)}
-      {!d.documents.length && <div className="mute xs">Every file in the patient's chart is already attached.</div>}
+      {!d.documents.length && <div className="mute xs">No unattached files in this patient's chart. Clinical notes are cited directly, not attached.</div>}
       {err && <div className="err mt8">Could not attach: {err}</div>}
     </div>);
 }

@@ -182,6 +182,20 @@ def draft_fingerprint(ctx):
     return _fingerprint(ctx, answers, docs)
 
 
+_DOC_TEXT = {}   # chart PDFs are immutable once staged: extract each once per process
+
+
+def doc_text(path, limit=6000):
+    """Readable text of a chart PDF (AI_PARSE_DOCUMENT, OCR). Best effort: None if it can't be read."""
+    if path not in _DOC_TEXT:
+        try:
+            r = sf_rows(f"SELECT AI_PARSE_DOCUMENT(TO_FILE('@{DB}.CLINICAL.CHART_DOCS', %s), {{'mode': 'OCR'}}):content::STRING AS T", [path])
+            _DOC_TEXT[path] = ((r[0]["T"] if r else "") or "")[:limit] or None
+        except Exception:  # noqa: BLE001 - the critic still sees the path; text is extra evidence
+            return None
+    return _DOC_TEXT[path]
+
+
 def critic(ctx, stage, via_edge=None):
     """Independent grade, then the deterministic gate. The LLM never sets readiness or blocking.
     One snapshot of the packet feeds the critic prompt, the gate and the fingerprint; the gate input is read
@@ -195,9 +209,14 @@ def critic(ctx, stage, via_edge=None):
     cited_notes = {n["NOTE_ID"]: n["NOTE_TEXT"] for n in sf_rows(
         f"SELECT NOTE_ID, NOTE_TYPE || ' (' || NOTE_DATE::STRING || '): ' || NOTE_TEXT AS NOTE_TEXT FROM {DB}.CLINICAL.CLINICAL_NOTE "
         f"WHERE NOTE_ID IN ({','.join(['%s'] * len(note_ids))})", note_ids)} if note_ids else {}
+    # ...and of every cited document on the order (a file attached during review carries evidence too)
+    on_order = {d["RELATIVE_PATH"] for d in docs}
+    cited_documents = {p: t for p in sorted({a["SOURCE_DOC"] for a in answers_full if a["SOURCE_DOC"] in on_order})
+                       if (t := doc_text(p))}
     found = [{"CHECK_ID": f["CHECK_ID"], "RESULT": f["RESULT"], "EVIDENCE": f["EVIDENCE"]} for f in fs]
     draft = {"order_id": ctx.order_id, "cpt": ctx.cpt, "policy_id": ctx.policy_id, "mrn": ctx.mrn,
              "criteria": ctx.criteria, "answers": answers, "agent_answers": ctx.answers, "cited_notes": cited_notes,
+             "cited_documents": cited_documents,
              "attached_documents": [d["RELATIVE_PATH"] for d in docs], "findings": found,
              "reviewer_notes": ctx.reviewer_notes}
     res = A.call(A.CRITIC, "Grade this prior-auth draft. Return JSON per your instructions. Context:\n"

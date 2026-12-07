@@ -18,7 +18,8 @@
 --                                                          routes Automated. CARD-05 C1 needs a NEW murmur OR symptoms; N-0105
 --                                                          has a murmur unchanged since 2019 and the patient denies symptoms,
 --                                                          contradicting the EHR's auto-filled q2 -> C1 not met -> Supervised,
---                                                          where the coordinator files the nursing intake (held note N-H0105).
+--                                                          where the coordinator attaches the pre-op nursing intake from the
+--                                                          chart (generate_chart_docs.py HELD) against C1.
 USE ROLE <% PA_ADMIN_ROLE %>;
 USE WAREHOUSE <% PA_WH %>;
 USE SCHEMA <% PA_DB %>.CLINICAL;

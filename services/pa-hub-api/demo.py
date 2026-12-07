@@ -11,6 +11,7 @@ import random
 import threading
 import time
 
+import chart_attach
 import controller
 import lane_int
 import steps
@@ -20,7 +21,7 @@ from db import DB, emit, env, pg_exec, pg_one, sf_rows
 SCRIPT = [
     ("ORD-95002", "clean -> Automated"),
     ("ORD-90001", "gaps -> Supervised with one refine"),
-    ("ORD-95105", "grey zone -> Automated stall -> Supervised (coordinator files nursing intake) -> approved"),
+    ("ORD-95105", "grey zone -> Automated stall -> Supervised (coordinator attaches the nursing intake from the chart) -> approved"),
     ("ORD-90003", "hard fail -> Fix before submit"),
     ("ORD-95106", "no PA required"),
     ("ORD-95102", "clean -> Automated -> payer nurse RFI -> answered in Supervised -> approved"),
@@ -270,24 +271,26 @@ def _blockers(cid):
 def _act(t):
     cid, kind = t["case_id"], t["kind"]
     if kind == "approve":
-        # 'gaps' template: refine once, then approve; grey-zone template: hand off to Interactive
+        # 'gaps' template: refine once, then approve; grey-zone template: the coordinator finds the nursing intake in
+        # the chart and attaches it against the unmet criterion ("Add from the chart"), exactly as a person would
         src = _source_template(t["order_id"])
-        first_echo = src == "ORD-95105" and (t["sendback_count"] or 0) == 0   # files the nursing intake first
-        held = [] if first_echo else _blockers(cid)
+        if src == "ORD-95105" and (t["sendback_count"] or 0) == 0:
+            ctx = steps.CaseContext.load(cid)
+            d = chart_attach.chart_docs(ctx)
+            ask = next((a for a in d["asks"] if a["source"] == "critic" and not a["answered"]), None)
+            doc = next((x for x in d["documents"] if ask and x["suggested_for"] == ask["key"]), None)
+            if doc:
+                chart_attach.attach(ctx, doc["path"], "demo-bot", ask["key"], regrade=False)
+                controller.review(cid, "refine", "demo-bot", f"Attached the {doc['title'].lower()} from the chart for "
+                                  f"{ask['criterion']}; re-check")
+                _log(f"{cid}: demo-bot attached {doc['path']} for {ask['criterion']} and asked for a refine")
+                return
+        held = _blockers(cid)
         if held and (t["sendback_count"] or 0) >= MAX_REFINES:
             _log(f"{cid}: release gate still blocked ({', '.join(b['label'] for b in held)}) after "
                  f"{t['sendback_count']} refines; left open for a person")
             return
-        if src == "ORD-95105" and (t["sendback_count"] or 0) == 0:
-            ctx = steps.CaseContext.load(cid)
-            sf_rows(f"CALL {DB}.WORKFLOW.FILE_DEMO_NOTE(%s, %s)", [t["order_id"], "N-H0105"])
-            emit(cid, "sup", "answer", "step", "demo-bot",
-                 summary="Coordinator filed the pre-op nursing intake (N-H0105): new exertional dyspnea, ankle edema, suspected valvular disease",
-                 citations=["N-H0105"], names=ctx.names())
-            lane_int.record_answer(ctx, "q2", "true", "N-H0105", "demo-bot")
-            controller.review(cid, "refine", "demo-bot", "Symptom answer now cites the nursing intake N-H0105; re-check")
-            _log(f"{cid}: demo-bot filed the nursing intake, answered q2 from it and asked for a refine")
-        elif held or (src == "ORD-90001" and (t["sendback_count"] or 0) == 0):
+        if held or (src == "ORD-90001" and (t["sendback_count"] or 0) == 0):
             items = "; ".join(f"{b['label']}: {', '.join(map(str, b['items']))}" for b in held)
             controller.review(cid, "refine", "demo-bot", f"Close the open items ({items})" if held
                               else "Re-check the PT documentation and neuro deficit wording")
@@ -308,12 +311,11 @@ def _act(t):
         if docs and rounds == 0:
             lane_int.chat(ctx, "What is still missing before this can go to the payer?", actor="demo-bot")
             for path, answers in docs:
-                sf_rows(f"CALL {DB}.WORKFLOW.ATTACH_DEMO_DOCUMENT(%s, %s)", [t["order_id"], path])
-                emit(cid, "int", "answer", "step", "demo-bot", summary=f"Outside lab sent {path.split('/')[-1]}; attached to the order",
-                     citations=[path], names=ctx.names())
+                # the reports are in the chart (sent by the outside lab); attach them like a coordinator would
+                chart_attach.attach(ctx, path, "demo-bot", regrade=False)
                 for item, answer in answers:
                     lane_int.record_answer(ctx, item, answer, path, "demo-bot")
-            _log(f"{cid}: demo-bot attached {len(docs)} outside reports and answered from them")
+            _log(f"{cid}: demo-bot attached {len(docs)} outside reports from the chart and answered from them")
         elif rounds:
             lane_int.chat(ctx, "The release check sent this back. What exactly is still unsupported?", actor="demo-bot")
         else:

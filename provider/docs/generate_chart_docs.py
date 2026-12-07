@@ -24,6 +24,7 @@ PATIENTS = {
     "LH-0048217": ("Elena Petrov", "1982-02-01", "MER-00500104"),
     "LH-0048221": ("Omar Larsen", "1983-01-05", "MER-00500108"),
     "LH-0048214": ("Kofi Brooks", "1955-06-21", "MER-00500101"),
+    "LH-0048239": ("Aisha Rahman", "1982-08-10", "MER-00500126"),
 }
 
 ss = getSampleStyleSheet()
@@ -101,8 +102,8 @@ DOCS = [
 ]
 
 # Held documents: staged in @CHART_DOCS but NOT in the manifest / DOCUMENT_ATTACHMENT, so the order starts without
-# them (triage routes it to Interactive). Demo scenario 8 attaches them mid-session via WORKFLOW.ATTACH_DEMO_DOCUMENT,
-# as if the outside lab had just sent them. Consistent with CLINICAL_NOTE N-0005.
+# them. A coordinator attaches them from the chart (Supervised "Add from the chart", or Interactive); the demo persona
+# does the same. Consistent with CLINICAL_NOTE N-0005 / N-0105.
 HELD = [
     ("LH-0048214", "ORD-90002", "2026-09-03_surgical_pathology.pdf", "Pathology report", "2026-09-03",
      "Riverbend Pathology Associates (outside lab)", "Anita Desai, MD - Anatomic Pathology", "Surgical Pathology Report - Lung Biopsy", [
@@ -129,6 +130,18 @@ HELD = [
                        "ALK rearrangement not detected."),
         ("Assessment and plan", "Eligible for first-line single-agent pembrolizumab 200 mg IV every 3 weeks. "
                                 "Prior authorization requested; baseline labs and thyroid function ordered."),
+    ]),
+    # Grey-zone echo (ORD-95105): N-0105 defers the symptom review to this intake, which is in the chart but not on
+    # the order. The Automated lane stalls on C1; in Supervised review the coordinator attaches it against C1.
+    ("LH-0048239", "ORD-95105", "2026-10-09_preop_nursing_intake_cardiac_symptoms.pdf", "Nursing intake", "2026-10-09",
+     "Lakeside Health Pre-operative Clinic", "J. Alvarez, RN - reviewed by R. Kim, MD", "Pre-operative Nursing Intake", [
+        ("Reason for visit", "Pre-operative assessment before elective inguinal hernia repair."),
+        ("Cardiopulmonary review", "New exertional dyspnea climbing one flight of stairs over the past 2 months (NYHA class II). "
+                                   "Evening ankle swelling. No chest pain, no syncope."),
+        ("Exam", "Bilateral 1+ pitting ankle edema. Grade 2/6 systolic murmur at the left sternal border, louder than the "
+                 "2019 description."),
+        ("Assessment", "Symptoms suggestive of heart failure and suspected valvular heart disease (Dr. R. Kim). "
+                       "Transthoracic echocardiogram indicated before elective surgery."),
     ]),
 ]
 
