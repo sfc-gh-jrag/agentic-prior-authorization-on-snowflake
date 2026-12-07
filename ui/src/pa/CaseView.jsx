@@ -162,7 +162,7 @@ function Trust({ c, hist }) {
   );
 }
 
-export default function CaseView({ caseId, biz, tech, onBack, lanes }) {
+export default function CaseView({ caseId, biz, tech, onBack, onGone, lanes }) {
   const [detail, setDetail] = useState(null);
   const [events, setEvents] = useState([]);
   const [order, setOrder] = useState(null);
@@ -172,7 +172,7 @@ export default function CaseView({ caseId, biz, tech, onBack, lanes }) {
   const [metrics, setMetrics] = useState(null);
   useEffect(() => { api(`/api/cases/${caseId}/metrics`).then(setMetrics).catch(() => {}); }, [caseId, version]);
   const load = () => {
-    api(`/api/cases/${caseId}`).then((d) => { setDetail(d); setErr(""); }).catch((e) => setErr(String(e)));
+    api(`/api/cases/${caseId}`).then((d) => { setDetail(d); setErr(""); }).catch((e) => (String(e).includes("404") && onGone ? onGone() : setErr(String(e))));
     api(`/api/cases/${caseId}/events`).then(setEvents).catch(() => {});
     setVersion((v) => v + 1);
   };

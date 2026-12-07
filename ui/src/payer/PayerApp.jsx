@@ -137,7 +137,7 @@ export default function PayerApp({ hz }) {
           <Admin demo={demo} onDone={load} />
         </div>
         {err && <div className="wrap"><div className="card bad">{err}</div></div>}
-        {view === "case" && sel ? <AuthView caseId={sel} biz={biz} tech={tech} onBack={() => { setView("all"); setSel(null); }} />
+        {view === "case" && sel ? <AuthView caseId={sel} biz={biz} tech={tech} onBack={() => { setView("all"); setSel(null); }} onGone={() => { setView("dash"); setSel(null); load(); }} />
           : view === "dash" ? <PayerDashboard cases={cases} kpis={metrics?.kpis} ai={metrics?.ai} tech={tech} />
           : view === "tasks" ? <Tasks tasks={tasks} onOpen={open} />
           : view === "arch" && tech ? <section className="wrap legacy"><Arch side="payer" /></section>

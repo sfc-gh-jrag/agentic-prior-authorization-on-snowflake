@@ -190,7 +190,7 @@ function ProviderApp({ hz }) {
           <Admin demo={demo} onDone={load} />
         </div>
         {err && <div className="wrap"><div className="card bad">{err}</div></div>}
-        {view === "case" && sel ? <CaseView caseId={sel} biz={biz} tech={tech} lanes={metrics?.lanes} onBack={() => { setView("all"); setSel(null); }} />
+        {view === "case" && sel ? <CaseView caseId={sel} biz={biz} tech={tech} lanes={metrics?.lanes} onBack={() => { setView("all"); setSel(null); }} onGone={() => { setView("dash"); setSel(null); load(); }} />
           : view === "dash" ? <ProviderDashboard cases={cases} ai={metrics?.ai} tech={tech} />
           : view === "tasks" ? <Tasks tasks={tasks} onOpen={open} />
           : view === "orders" ? <section className="wrap legacy"><Orders onOpenCase={(id) => { load(); if (id) open(id); else setView("all"); }} /></section>
