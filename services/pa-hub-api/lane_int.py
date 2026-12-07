@@ -301,7 +301,7 @@ def chat(ctx, message, tid=None, actor="coordinator"):
     return {"thread_id": tid, "reply": text, "proposals": proposals, "verdict": verdict, "tools": tools, "ms": ms}
 
 
-def record_answer(ctx, item_id, answer, source_doc, by, proposed_by=None):
+def record_answer(ctx, item_id, answer, source_doc, by, proposed_by=None, stage="int"):
     """Clinician/coordinator-entered answer. A chart source is mandatory and must resolve so the gate counts it."""
     if not source_doc:
         raise ValueError("source_doc (chart NOTE_ID or attachment path) is required")
@@ -321,7 +321,7 @@ def record_answer(ctx, item_id, answer, source_doc, by, proposed_by=None):
     sf_rows(f"INSERT INTO {DB}.CLINICAL.ANSWER_OVERLAY (ORDER_ID, ITEM_ID, ANSWER, SOURCE_DOC, SOURCE_SPAN, ANSWERED_BY, CASE_ID) "
             f"SELECT %s, %s, TO_VARIANT(%s), %s, %s, %s, %s",
             [ctx.order_id, item_id, str(answer), source_doc, span[0]["S"] if span else None, by, ctx.case_id])
-    emit(ctx.case_id, "int", "answer", "step", by,
+    emit(ctx.case_id, stage, "answer", "step", by,
          summary=f"{item_id} answered with source {source_doc}" + (" (proposed by the agent)" if proposed_by else ""),
          citations=[source_doc], context={"proposed_by": proposed_by} if proposed_by else None, names=ctx.names())
 

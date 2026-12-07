@@ -88,14 +88,14 @@ def attach(ctx, path, by, ask=None, regrade=True):
         lane_int.record_answer(ctx, target["item_id"], f"{title} attached ({path.rsplit('/', 1)[-1]})", path, by,
                                proposed_by="coordinator")
     if target and target["source"] == "critic":
-        _recite(ctx, target["criterion"], path, by)
+        _recite(ctx, target["criterion"], path, by, stage)
     ctx.save()
     if regrade:
         lane_int.regrade(steps.CaseContext.load(ctx.case_id), by, stage=stage)
     return chart_docs(steps.CaseContext.load(ctx.case_id))
 
 
-def _recite(ctx, criterion, path, by):
+def _recite(ctx, criterion, path, by, stage):
     """Point the criterion's answers at the attached file (same answers, new source) so the critic reads it.
     The positive answers carry the claim ("symptoms present"); if there are none, every answered item moves."""
     rows = sf_rows(f"""SELECT q.ITEM_ID, r.ANSWER::STRING ANSWER FROM {DB}.CLINICAL.QUESTIONNAIRE q
@@ -104,4 +104,4 @@ def _recite(ctx, criterion, path, by):
                        WHERE o.ORDER_ID = %s AND q.CRITERION_ID = %s ORDER BY q.SEQ""", [ctx.order_id, criterion])
     yes = [r for r in rows if str(r["ANSWER"]).strip('"').lower() in ("true", "yes")]
     for r in yes or rows:
-        lane_int.record_answer(ctx, r["ITEM_ID"], str(r["ANSWER"]).strip('"'), path, by, proposed_by="coordinator")
+        lane_int.record_answer(ctx, r["ITEM_ID"], str(r["ANSWER"]).strip('"'), path, by, stage=stage)

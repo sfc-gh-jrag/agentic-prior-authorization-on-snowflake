@@ -65,7 +65,7 @@ Run `./install.sh doctor` to check all of this, with a fix line for anything tha
 | `./install.sh uninstall` | Drop everything the installer created and nothing else. Asks you to confirm |
 | `./install.sh --dry-run` | Render all SQL into `build/` and list the objects it would create, without running anything |
 
-**Upgrading an existing install** to a newer release: set `IMAGE_VERSION` in `pa.conf` to the new tag (for example `v1.1.0`), then run `./install.sh --from state`. New installs pick up the latest release automatically.
+**Upgrading an existing install** to a newer release: set `IMAGE_VERSION` in `pa.conf` to the new tag (for example `v1.1.1`), then run `./install.sh --from state`. New installs pick up the latest release automatically.
 
 ## The demo
 
