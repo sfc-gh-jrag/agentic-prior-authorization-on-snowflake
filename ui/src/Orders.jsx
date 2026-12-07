@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { jsonish } from "./pa/lib.jsx";
 
 // EHR order screen (spec §6): CRD card -> DTR questionnaire -> pre-submission validation -> triage -> start.
 // Every routing decision on this screen is backed by a named check from the API; nothing is decided in the browser.
@@ -97,7 +98,7 @@ function PreSubmission({ checks }) {
 
 function Triage({ t }) {
   if (!t) return null;
-  const lane = t.lane || t.LANE, checks = t.checks || t.GATE_CHECKS || [], probs = t.probs || t.PROBS;
+  const lane = t.lane || t.LANE, checks = jsonish(t.checks || t.GATE_CHECKS, []), probs = jsonish(t.probs || t.PROBS, null);
   const ms = t.latency_ms ?? t.LATENCY_MS, path = t.path || t.PATH;
   return (
     <div className="ocard">

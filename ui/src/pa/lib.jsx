@@ -118,6 +118,9 @@ export function useTheme() {
   return [t, () => setT(t === "dark" ? "light" : "dark")];
 }
 
+// VARIANT columns can reach the UI as JSON text (Snowflake connector); parse those, pass anything else through.
+export const jsonish = (v, d) => { if (typeof v !== "string") return v ?? d; try { return JSON.parse(v) ?? d; } catch { return d; } };
+
 // Sidebar: full or icon rail, persisted. The logo turns into the toggle on hover.
 export function useNavRail() {
   const [rail, setRail] = useState(() => localStorage.getItem("pa-nav") === "rail");

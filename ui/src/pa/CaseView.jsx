@@ -4,7 +4,7 @@ import Playback from "./Playback.jsx";
 import Audit from "./Audit.jsx";
 import { AiCaseUsage } from "./AiUsage.jsx";
 import { LaneAuto, LaneInt, LaneSup } from "./Lanes.jsx";
-import { agentName, ago, api, clock, initials, LANE, ms, Pill, plain, post, StatusPill, useEvents } from "./lib.jsx";
+import { agentName, ago, api, clock, initials, jsonish, LANE, ms, Pill, plain, post, StatusPill, useEvents } from "./lib.jsx";
 
 const STAGE_OF = { DECIDING: 1, BUILDING: 2, AWAITING_COORDINATOR: 2, AWAITING_COSIGN: 2, INTERACTIVE: 2, FINALIZING: 3, RELEASING: 4,
   SUBMITTED: 5, PENDED: 5, INFO_REQUESTED: 3, APPROVED: 6, DENIED: 6, NEEDS_FIX: 1, NO_PA_REQUIRED: 1, CANCELLED: 2, ERROR: 2 };
@@ -32,8 +32,8 @@ function Rail({ c }) {
 
 function Decide({ c, order }) {
   const t = order?.triage;
-  const checks = t?.GATE_CHECKS || [];
-  const p = t?.PROBS?.auto;
+  const checks = jsonish(t?.GATE_CHECKS, []);
+  const p = jsonish(t?.PROBS, {}).auto;
   const L = LANE[c.lane] || {};
   return (
     <>

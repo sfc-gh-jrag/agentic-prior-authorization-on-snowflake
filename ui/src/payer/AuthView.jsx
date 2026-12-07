@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import Audit from "../pa/Audit.jsx";
 import { AiCaseUsage } from "../pa/AiUsage.jsx";
-import { api, clock, dur, initials, ms, Pill, post, useEvents } from "../pa/lib.jsx";
+import { api, clock, dur, initials, jsonish, ms, Pill, post, useEvents } from "../pa/lib.jsx";
 import { Edits, Evidence, LaneAuto, LaneNurse, LanePhysician } from "./Lanes.jsx";
 import { LEVEL, LevelPill, OUTCOME, Path, SlaCell, STAGE_OF, StatusPill } from "./lib.jsx";
 import UmPlayback from "./Playback.jsx";
@@ -29,8 +29,9 @@ function Rail({ c }) {
 
 function Triage({ c, triage }) {
   const t = (triage || [])[triage?.length - 1] || {};
-  const checks = t.GATE_CHECKS || [];
-  const p = t.PROBS?.auto, adv = t.PROBS?.adverse;
+  const checks = jsonish(t.GATE_CHECKS, []);
+  const probs = jsonish(t.PROBS, {});
+  const p = probs.auto, adv = probs.adverse;
   const L = LEVEL[c.lane] || {};
   return (
     <>
