@@ -117,3 +117,21 @@ export function useTheme() {
   useEffect(() => { document.documentElement.dataset.theme = t; localStorage.setItem("pa-theme", t); }, [t]);
   return [t, () => setT(t === "dark" ? "light" : "dark")];
 }
+
+// Sidebar: full or icon rail, persisted. The logo turns into the toggle on hover.
+export function useNavRail() {
+  const [rail, setRail] = useState(() => localStorage.getItem("pa-nav") === "rail");
+  useEffect(() => { localStorage.setItem("pa-nav", rail ? "rail" : "open"); }, [rail]);
+  return [rail, () => setRail((r) => !r)];
+}
+export const NavToggle = ({ onClick }) => (
+  <button className="ws-tog" onClick={onClick} aria-label="Toggle sidebar"><img src="/icons/Snowflake_Icon.png" alt="Snowflake" />
+    <svg className="exp" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5v14" /><path d="M20 12H9" /><path d="m13 8-4 4 4 4" /></svg></button>
+);
+export const NAV_ICON = {
+  dash: <svg className="nav-ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M8 16v-4M12 16V8M16 16v-6" /></svg>,
+  tasks: <svg className="nav-ic" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4V3h6v1M9 13l2 2 4-4" /></svg>,
+  all: <svg className="nav-ic" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" /><path d="M14 3v6h6M8 13h8M8 17h5" /></svg>,
+  orders: <svg className="nav-ic" viewBox="0 0 24 24"><path d="M4 13l2-8h12l2 8v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" /><path d="M4 13h4l1 2h6l1-2h4" /></svg>,
+  arch: <svg className="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2" /><circle cx="5" cy="19" r="2" /><circle cx="19" cy="19" r="2" /><path d="M12 7v5M12 12l-5 5M12 12l5 5" /></svg>,
+};

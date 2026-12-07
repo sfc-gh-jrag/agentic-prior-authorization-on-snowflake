@@ -5,7 +5,7 @@ import Orders from "./Orders.jsx";
 import PayerApp from "./payer/PayerApp.jsx";
 import CaseView from "./pa/CaseView.jsx";
 import { Chips, ProviderDashboard } from "./pa/Dashboard.jsx";
-import { api, clock, DONE, dur, initials, LANE, NEEDS_ME, Pill, post, span, StatusPill, useEvents, useLive, useTheme } from "./pa/lib.jsx";
+import { api, clock, DONE, dur, initials, LANE, NAV_ICON, NavToggle, NEEDS_ME, Pill, post, span, StatusPill, useEvents, useLive, useNavRail, useTheme } from "./pa/lib.jsx";
 
 const VIEWS = [["dash", "Dashboard"], ["tasks", "My tasks"], ["all", "All prior auths"]];
 const TASK = { approve: ["Approve", "Coordinator review of a Supervised packet", "p-warn"], cosign: ["Co-sign", "Clinician sign-off on each AI claim", "p-pur"],
@@ -138,6 +138,7 @@ function ProviderApp({ hz }) {
   const [theme, toggleTheme] = useTheme();
   const live = useLive();
   const [aud, setAud] = useState(() => localStorage.getItem("pa-aud") || "biz");
+  const [navRail, toggleNav] = useNavRail();
   const [view, setView] = useState("dash");
   const [sel, setSel] = useState(null);
   const [cases, setCases] = useState([]);
@@ -162,24 +163,25 @@ function ProviderApp({ hz }) {
   const recent = cases.slice(0, 6);
   const title = view === "case" ? sel : view === "orders" ? "EHR orders" : view === "arch" ? "E2E Architecture" : VIEWS.find((v) => v[0] === view)?.[1];
   return (
-    <div className="app2">
+    <div className={`app2 ${navRail ? "nav-rail" : ""}`}>
       <aside className="side">
-        <div className="ws"><img src="/icons/Snowflake_Icon.png" alt="Snowflake" /><div><b>PA Hub</b><small>Lakeside Health · Provider</small></div></div>
+        <div className="ws"><NavToggle onClick={toggleNav} /><div><b>PA Hub</b><small>Lakeside Health · Provider</small></div></div>
         <div className="lbl">Worklist</div>
         {VIEWS.map(([k, t]) => <button key={k} className={`it ${view === k ? "on" : ""}`} onClick={() => { setView(k); setSel(null); }}>
-          {t}{counts[k] != null && <span className={`c ${k === "tasks" && counts[k] ? "h" : ""}`}>{counts[k]}</span>}</button>)}
+          {NAV_ICON[k]}<span className="tx">{t}</span>{counts[k] != null && <span className={`c ${k === "tasks" && counts[k] ? "h" : ""}`}>{counts[k]}</span>}</button>)}
         <div className="lbl">Intake</div>
-        <button className={`it ${view === "orders" ? "on" : ""}`} onClick={() => { setView("orders"); setSel(null); }}>EHR orders</button>
+        <button className={`it ${view === "orders" ? "on" : ""}`} onClick={() => { setView("orders"); setSel(null); }}>{NAV_ICON.orders}<span className="tx">EHR orders</span></button>
         <div className="lbl">Recent cases</div>
         {recent.map((c) => <button key={c.case_id} className={`it ${sel === c.case_id && view === "case" ? "on" : ""}`} onClick={() => open(c.case_id)}>
-          {c.lane && <span className={`pill ${LANE[c.lane].pill} tiny`}>{LANE[c.lane].n[0]}</span>}{c.case_id}</button>)}
+          {c.lane && <span className={`pill ${LANE[c.lane].pill} tiny`}>{LANE[c.lane].n[0]}</span>}<span className="tx">{c.case_id}</span></button>)}
         {tech && <><div className="lbl">Platform</div>
-          <button className={`it ${view === "arch" ? "on" : ""}`} onClick={() => { setView("arch"); setSel(null); }}>E2E Architecture</button></>}
+          <button className={`it ${view === "arch" ? "on" : ""}`} onClick={() => { setView("arch"); setSel(null); }}>{NAV_ICON.arch}<span className="tx">E2E Architecture</span></button></>}
         <div className="persona"><b>PA coordinator</b>{hz?.user || "Lakeside Health · Ortho & Imaging"}
           <div className="live"><span className={`pulse ${live ? "" : "off"}`} />{live ? "Live · Postgres LISTEN/NOTIFY" : "Connecting…"}</div></div>
       </aside>
       <main className="main">
         <div className="top">
+          
           <div><h1>{title}</h1><div className="crumb">Agentic PA submission · controller → Automated / Supervised / Interactive → release gate</div></div>
           <div className="sp" />
           {demo?.running && <span className="pill p-acc demo-pill">● DEMO MODE · {demo.in_flight} in flight</span>}

@@ -1,7 +1,7 @@
 // Payer UM hub shell (Meridian Health Plan). Same layout and design system as the provider PA hub (App.jsx ProviderApp).
 import React, { useEffect, useMemo, useState } from "react";
 import Arch from "../Arch.jsx";
-import { api, dur, Pill, post, useEvents, useLive, useTheme } from "../pa/lib.jsx";
+import { api, dur, NAV_ICON, NavToggle, Pill, post, useEvents, useLive, useNavRail, useTheme } from "../pa/lib.jsx";
 import { Chips, PayerDashboard } from "../pa/Dashboard.jsx";
 import AuthView from "./AuthView.jsx";
 import { DONE, IN_REVIEW, LEVEL, LevelPill, Mini, OUTCOME, Path, SlaCell, StatusPill } from "./lib.jsx";
@@ -96,6 +96,7 @@ export default function PayerApp({ hz }) {
   const [theme, toggleTheme] = useTheme();
   const live = useLive();
   const [aud, setAud] = useState(() => localStorage.getItem("pa-aud") || "biz");
+  const [navRail, toggleNav] = useNavRail();
   const [view, setView] = useState("dash");
   const [sel, setSel] = useState(null);
   const [cases, setCases] = useState([]);
@@ -119,17 +120,17 @@ export default function PayerApp({ hz }) {
   const open = (id) => { setSel(id); setView("case"); };
   const title = view === "case" ? sel : view === "arch" ? "E2E Architecture" : VIEWS.find((v) => v[0] === view)?.[1];
   return (
-    <div className="app2 payer">
+    <div className={`app2 payer ${navRail ? "nav-rail" : ""}`}>
       <aside className="side">
-        <div className="ws"><img src="/icons/Snowflake_Icon.png" alt="Snowflake" /><div><b>UM Hub</b><small>Meridian Health Plan · Payer</small></div></div>
+        <div className="ws"><NavToggle onClick={toggleNav} /><div><b>UM Hub</b><small>Meridian Health Plan · Payer</small></div></div>
         <div className="lbl">Worklist</div>
         {VIEWS.map(([k, t]) => <button key={k} className={`it ${view === k ? "on" : ""}`} onClick={() => { setView(k); setSel(null); }}>
-          {t}{counts[k] != null && <span className={`c ${k === "tasks" && counts[k] ? "h" : ""}`}>{counts[k]}</span>}</button>)}
+          {NAV_ICON[k]}<span className="tx">{t}</span>{counts[k] != null && <span className={`c ${k === "tasks" && counts[k] ? "h" : ""}`}>{counts[k]}</span>}</button>)}
         <div className="lbl">Recent requests</div>
         {cases.slice(0, 6).map((c) => <button key={c.auth_id} className={`it ${sel === c.auth_id && view === "case" ? "on" : ""}`} onClick={() => open(c.auth_id)}>
-          {c.lane && <span className={`pill ${LEVEL[c.lane].pill} tiny`}>{LEVEL[c.lane].s}</span>}{c.auth_id}</button>)}
+          {c.lane && <span className={`pill ${LEVEL[c.lane].pill} tiny`}>{LEVEL[c.lane].s}</span>}<span className="tx">{c.auth_id}</span></button>)}
         {tech && <><div className="lbl">Platform</div>
-          <button className={`it ${view === "arch" ? "on" : ""}`} onClick={() => { setView("arch"); setSel(null); }}>E2E Architecture</button></>}
+          <button className={`it ${view === "arch" ? "on" : ""}`} onClick={() => { setView("arch"); setSel(null); }}>{NAV_ICON.arch}<span className="tx">E2E Architecture</span></button></>}
         <div className="persona"><b>UM reviewer</b>{hz?.user || "Meridian Health Plan · Utilization Management"}
           <div className="live"><span className={`pulse ${live ? "" : "off"}`} />{live ? "Live · Postgres LISTEN/NOTIFY" : "Connecting…"}</div></div>
       </aside>
