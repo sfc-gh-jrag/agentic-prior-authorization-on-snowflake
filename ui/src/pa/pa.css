@@ -14,6 +14,8 @@
 .app2.nav-rail .lbl{font-size:0;padding:0;margin:10px 8px;border-top:1px solid var(--line)}
 .app2.nav-rail .it{justify-content:center;padding:8px 0}
 .app2.nav-rail .ws-tog .exp{transform:scaleX(-1)}
+.app2 .signout{text-decoration:none;color:var(--mute);margin-top:4px}.app2 .signout:hover{color:var(--bad)}
+.app2.nav-rail .signout{margin-top:auto}
 .app2 .nav-ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .app2 .it.on .nav-ic{stroke-width:1.9}
 .app2 .side{background:var(--side);border-right:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;overflow:auto}

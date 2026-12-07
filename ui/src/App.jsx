@@ -1,11 +1,10 @@
 // Provider PA hub (r2). The payer account ships the same bundle and gets the payer UM hub (side from /healthz).
 import React, { useEffect, useMemo, useState } from "react";
 import Arch from "./Arch.jsx";
-import Orders from "./Orders.jsx";
 import PayerApp from "./payer/PayerApp.jsx";
 import CaseView from "./pa/CaseView.jsx";
 import { Chips, ProviderDashboard } from "./pa/Dashboard.jsx";
-import { api, clock, DONE, dur, initials, LANE, NAV_ICON, NavToggle, NEEDS_ME, Pill, post, span, StatusPill, useEvents, useLive, useNavRail, useTheme } from "./pa/lib.jsx";
+import { api, clock, DONE, dur, initials, LANE, NAV_ICON, NavToggle, NEEDS_ME, Pill, post, SignOut, span, StatusPill, useEvents, useLive, useNavRail, useTheme } from "./pa/lib.jsx";
 
 const VIEWS = [["dash", "Dashboard"], ["tasks", "My tasks"], ["all", "All prior auths"]];
 const TASK = { approve: ["Approve", "Coordinator review of a Supervised packet", "p-warn"], cosign: ["Co-sign", "Clinician sign-off on each AI claim", "p-pur"],
@@ -73,7 +72,7 @@ function Worklist({ cases, onOpen }) {
               <td><RouteCell c={c} /><br /><span className="mute xs">{(c.route_reason || "").slice(0, 70)}</span></td>
               <td><Mini c={c} /></td><td><StatusPill s={c.status} />{(c.open_tasks || []).length > 0 && <div className="mute xs">needs: {c.open_tasks.join(", ")}</div>}</td>
               <TimeCell c={c} /></tr>))}
-            {!rows.length && <tr><td colSpan="6" className="mute empty">Nothing here. Start a case from EHR orders, or start Demo mode from the admin menu.</td></tr>}
+            {!rows.length && <tr><td colSpan="6" className="mute empty">Nothing here. Start Demo mode from the admin menu.</td></tr>}
           </tbody></table>
       </div>
     </section>
@@ -161,7 +160,7 @@ function ProviderApp({ hz }) {
     tasks: tasks ? Object.values(tasks.counts).reduce((a, b) => a + b, 0) : 0, all: cases.length }), [cases, tasks]);
   const open = (id) => { setSel(id); setView("case"); };
   const recent = cases.slice(0, 6);
-  const title = view === "case" ? sel : view === "orders" ? "EHR orders" : view === "arch" ? "E2E Architecture" : VIEWS.find((v) => v[0] === view)?.[1];
+  const title = view === "case" ? sel : view === "arch" ? "E2E Architecture" : VIEWS.find((v) => v[0] === view)?.[1];
   return (
     <div className={`app2 ${navRail ? "nav-rail" : ""}`}>
       <aside className="side">
@@ -169,8 +168,6 @@ function ProviderApp({ hz }) {
         <div className="lbl">Worklist</div>
         {VIEWS.map(([k, t]) => <button key={k} className={`it ${view === k ? "on" : ""}`} onClick={() => { setView(k); setSel(null); }}>
           {NAV_ICON[k]}<span className="tx">{t}</span>{counts[k] != null && <span className={`c ${k === "tasks" && counts[k] ? "h" : ""}`}>{counts[k]}</span>}</button>)}
-        <div className="lbl">Intake</div>
-        <button className={`it ${view === "orders" ? "on" : ""}`} onClick={() => { setView("orders"); setSel(null); }}>{NAV_ICON.orders}<span className="tx">EHR orders</span></button>
         <div className="lbl">Recent cases</div>
         {recent.map((c) => <button key={c.case_id} className={`it ${sel === c.case_id && view === "case" ? "on" : ""}`} onClick={() => open(c.case_id)}>
           {c.lane && <span className={`pill ${LANE[c.lane].pill} tiny`}>{LANE[c.lane].n[0]}</span>}<span className="tx">{c.case_id}</span></button>)}
@@ -178,6 +175,7 @@ function ProviderApp({ hz }) {
           <button className={`it ${view === "arch" ? "on" : ""}`} onClick={() => { setView("arch"); setSel(null); }}>{NAV_ICON.arch}<span className="tx">E2E Architecture</span></button></>}
         <div className="persona"><b>PA coordinator</b>{hz?.user || "Lakeside Health · Ortho & Imaging"}
           <div className="live"><span className={`pulse ${live ? "" : "off"}`} />{live ? "Live · Postgres LISTEN/NOTIFY" : "Connecting…"}</div></div>
+        <SignOut />
       </aside>
       <main className="main">
         <div className="top">
@@ -193,7 +191,6 @@ function ProviderApp({ hz }) {
         {view === "case" && sel ? <CaseView caseId={sel} biz={biz} tech={tech} lanes={metrics?.lanes} onBack={() => { setView("all"); setSel(null); }} onGone={() => { setView("dash"); setSel(null); load(); }} />
           : view === "dash" ? <ProviderDashboard cases={cases} ai={metrics?.ai} tech={tech} />
           : view === "tasks" ? <Tasks tasks={tasks} onOpen={open} />
-          : view === "orders" ? <section className="wrap legacy"><Orders onOpenCase={(id) => { load(); if (id) open(id); else setView("all"); }} /></section>
           : view === "arch" && tech ? <section className="wrap legacy"><Arch side="provider" /></section>
           : <Worklist cases={cases} onOpen={open} />}
       </main>

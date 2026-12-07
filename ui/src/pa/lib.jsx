@@ -127,6 +127,12 @@ export function useNavRail() {
   useEffect(() => { localStorage.setItem("pa-nav", rail ? "rail" : "open"); }, [rail]);
   return [rail, () => setRail((r) => !r)];
 }
+// SPCS ingress logout: ends the Snowflake session for this endpoint; the next visit asks to sign in again.
+export const SignOut = () => (
+  <a className="it signout" href="/sfc-endpoint/logout" onClick={(e) => { if (!window.confirm("Sign out of this app?")) e.preventDefault(); }}>
+    <svg className="nav-ic" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="M16 17l5-5-5-5M21 12H9" /></svg>
+    <span className="tx">Sign out</span></a>
+);
 export const NavToggle = ({ onClick }) => (
   <button className="ws-tog" onClick={onClick} aria-label="Toggle sidebar"><img src="/icons/Snowflake_Icon.png" alt="Snowflake" />
     <svg className="exp" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5v14" /><path d="M20 12H9" /><path d="m13 8-4 4 4 4" /></svg></button>

@@ -1,7 +1,7 @@
 // Payer UM hub shell (Meridian Health Plan). Same layout and design system as the provider PA hub (App.jsx ProviderApp).
 import React, { useEffect, useMemo, useState } from "react";
 import Arch from "../Arch.jsx";
-import { api, dur, NAV_ICON, NavToggle, Pill, post, useEvents, useLive, useNavRail, useTheme } from "../pa/lib.jsx";
+import { api, dur, NAV_ICON, NavToggle, Pill, post, SignOut, useEvents, useLive, useNavRail, useTheme } from "../pa/lib.jsx";
 import { PayerDashboard } from "../pa/Dashboard.jsx";
 import AuthView from "./AuthView.jsx";
 import { DONE, IN_REVIEW, LEVEL, LevelPill, Mini, OUTCOME, Path, SlaCell, StatusPill } from "./lib.jsx";
@@ -126,6 +126,7 @@ export default function PayerApp({ hz }) {
           <button className={`it ${view === "arch" ? "on" : ""}`} onClick={() => { setView("arch"); setSel(null); }}>{NAV_ICON.arch}<span className="tx">E2E Architecture</span></button></>}
         <div className="persona"><b>UM reviewer</b>{hz?.user || "Meridian Health Plan · Utilization Management"}
           <div className="live"><span className={`pulse ${live ? "" : "off"}`} />{live ? "Live · Postgres LISTEN/NOTIFY" : "Connecting…"}</div></div>
+        <SignOut />
       </aside>
       <main className="main">
         <div className="top">
